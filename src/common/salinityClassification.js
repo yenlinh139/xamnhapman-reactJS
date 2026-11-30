@@ -14,9 +14,12 @@
  * Get classification for a single station value
  * @param {number|string} value - Salinity value
  * @param {string} stationCode - Station code
+ * @param {boolean} isIoT - true nếu là trạm IoT (dùng từ "trạm" trong mô tả), false nếu là điểm đo
+ *   mặn thủ công (dùng từ "điểm")
  * @returns {Object} - Classification result
  */
-export const getSingleStationClassification = (value, stationCode = null) => {
+export const getSingleStationClassification = (value, stationCode = null, isIoT = false) => {
+    const otherUnitWord = isIoT ? "trạm" : "điểm";
     // Handle missing data
     if (
         value === "NULL" ||
@@ -57,7 +60,7 @@ export const getSingleStationClassification = (value, stationCode = null) => {
             return {
                 level: "high-warning",
                 class: "high-warning",
-                description: "Rủi ro cấp 2 (độ mặn tại Nhà Bè trên 4‰, các trạm khác từ 1–4‰)",
+                description: `Rủi ro cấp 2 (độ mặn tại Nhà Bè trên 4‰, các ${otherUnitWord} khác từ 1–4‰)`,
                 shortText: "Rủi ro cấp 2",
             };
         }
@@ -77,7 +80,7 @@ export const getSingleStationClassification = (value, stationCode = null) => {
             return {
                 level: "critical",
                 class: "critical",
-                description: "Rủi ro cấp 3 (độ mặn trên 4‰)",
+                description: `Rủi ro cấp 3 (độ mặn tại các ${otherUnitWord} khác trên 4‰)`,
                 shortText: "Rủi ro cấp 3",
             };
         }
@@ -145,7 +148,7 @@ export const getSystemWideClassification = (data) => {
     // 1. Bình thường (độ mặn tại các điểm <1‰)
     // 2. Rủi ro cấp 1 (độ mặn tại Nhà Bè 1-4‰)
     // 3. Rủi ro cấp 2 (độ mặn tại Nhà Bè >4‰, các điểm khác 1-4‰)
-    // 4. Rủi ro cấp 3 (độ mặn tại các điểm >4‰)
+    // 4. Rủi ro cấp 3 (độ mặn tại các điểm khác >4‰)
 
     const nhaBe = stationValues.MNB; // Mũi Nhà Bè
     const otherStations = Object.keys(stationValues)

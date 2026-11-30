@@ -17,11 +17,11 @@ export const RISK_THRESHOLD_HIGH = 4; // ‰
 // - xem common/salinityClassification.js): tính bằng cách lấy phân loại tại 1 giá trị đại diện cho
 // mỗi vùng (0.5‰, 2‰, >4‰) nên luôn khớp với logic tô màu ở cả biểu đồ dự báo lẫn quan trắc, không
 // cần khai báo lại thủ công.
-const SalinityRiskLegend = ({ kiHieu, className = "" }) => {
+const SalinityRiskLegend = ({ kiHieu, className = "", isIoT = false }) => {
     const items = [
-        getSingleStationClassification(0.5, kiHieu),
-        getSingleStationClassification(2, kiHieu),
-        getSingleStationClassification(RISK_THRESHOLD_HIGH + 1, kiHieu),
+        getSingleStationClassification(0.5, kiHieu, isIoT),
+        getSingleStationClassification(2, kiHieu, isIoT),
+        getSingleStationClassification(RISK_THRESHOLD_HIGH + 1, kiHieu, isIoT),
     ];
 
     return (

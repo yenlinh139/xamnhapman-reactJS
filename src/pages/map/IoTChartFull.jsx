@@ -1175,6 +1175,7 @@ const IoTChartFull = ({ show, iotData, onClose }) => {
 
                             <SalinityRiskLegend
                                 kiHieu={forecastManualCode}
+                                isIoT
                                 className="risk-legend-row flex-nowrap justify-content-center mt-2 mb-0"
                             />
                         </div>
