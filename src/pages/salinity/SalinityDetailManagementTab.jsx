@@ -108,7 +108,6 @@ const SalinityDetailManagementTab = ({ userInfo }) => {
     const [modalMode, setModalMode] = useState("create");
     const [form, setForm] = useState(DEFAULT_FORM);
     const [formErrors, setFormErrors] = useState({});
-    const [formRange, setFormRange] = useState({ minTime: null, maxTime: null });
 
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [exporting, setExporting] = useState("");
@@ -200,18 +199,6 @@ const SalinityDetailManagementTab = ({ userInfo }) => {
         setFilterEnd("");
     };
 
-    // Khoảng ngày-giờ hiện có của trạm đang chọn TRONG FORM thêm/sửa (khóa input Thời điểm).
-    useEffect(() => {
-        if (!form.KiHieu) {
-            setFormRange({ minTime: null, maxTime: null });
-            return;
-        }
-        axiosInstance
-            .get(`/salinity-detail/range/${form.KiHieu}`)
-            .then((res) => setFormRange(res.data))
-            .catch(() => setFormRange({ minTime: null, maxTime: null }));
-    }, [form.KiHieu]);
-
     const openCreateModal = () => {
         setModalMode("create");
         setForm({ ...DEFAULT_FORM, KiHieu: filterKiHieu || "" });
@@ -240,20 +227,8 @@ const SalinityDetailManagementTab = ({ userInfo }) => {
         const nextErrors = {};
         if (!form.KiHieu) nextErrors.KiHieu = "Vui lòng chọn điểm đo";
         if (!form.ThoiDiem) nextErrors.ThoiDiem = "Thời điểm là bắt buộc";
-
-        if (form.ThoiDiem && (formRange.minTime || formRange.maxTime)) {
-            const minKey = formRange.minTime ? toDateTimeLocalValue(formRange.minTime) : null;
-            const maxKey = formRange.maxTime ? toDateTimeLocalValue(formRange.maxTime) : null;
-            // Khi sửa, cho phép giữ nguyên mốc hiện tại của chính dòng đang sửa dù nó là min/max.
-            const isOwnBoundary =
-                modalMode === "edit" && (form.ThoiDiem === minKey || form.ThoiDiem === maxKey);
-            if (!isOwnBoundary) {
-                if (minKey && form.ThoiDiem < minKey) {
-                    nextErrors.ThoiDiem = `Chỉ được nhập trong khoảng dữ liệu hiện có của trạm (từ ${formatVNDateTime(formRange.minTime)})`;
-                } else if (maxKey && form.ThoiDiem > maxKey) {
-                    nextErrors.ThoiDiem = `Chỉ được nhập trong khoảng dữ liệu hiện có của trạm (đến ${formatVNDateTime(formRange.maxTime)})`;
-                }
-            }
+        else if (form.ThoiDiem > toDateTimeLocalValue(new Date())) {
+            nextErrors.ThoiDiem = "Không được nhập thời điểm trong tương lai";
         }
 
         if (Object.keys(nextErrors).length > 0) {
@@ -399,8 +374,7 @@ const SalinityDetailManagementTab = ({ userInfo }) => {
 
     const filterMinDate = filterRange.minTime ? toVNDateKey(filterRange.minTime) : "";
     const filterMaxDate = filterRange.maxTime ? toVNDateKey(filterRange.maxTime) : "";
-    const formMinDateTime = formRange.minTime ? toDateTimeLocalValue(formRange.minTime) : "";
-    const formMaxDateTime = formRange.maxTime ? toDateTimeLocalValue(formRange.maxTime) : "";
+    const nowDateTime = toDateTimeLocalValue(new Date());
 
     const stationSortedOptions = useMemo(
         () => [...STATION_CODES.map((code) => ({ code, name: STATION_NAMES[code] })), ...customStations],
@@ -708,8 +682,7 @@ const SalinityDetailManagementTab = ({ userInfo }) => {
                                                 id="salinityDetailThoiDiem"
                                                 className={`form-control ${formErrors.ThoiDiem ? "is-invalid" : ""}`}
                                                 value={form.ThoiDiem}
-                                                min={formMinDateTime || undefined}
-                                                max={formMaxDateTime || undefined}
+                                                max={nowDateTime}
                                                 disabled={!form.KiHieu}
                                                 onChange={(e) => {
                                                     setForm((prev) => ({
@@ -719,18 +692,6 @@ const SalinityDetailManagementTab = ({ userInfo }) => {
                                                     setFormErrors((prev) => ({ ...prev, ThoiDiem: "" }));
                                                 }}
                                             />
-                                            {form.KiHieu && (formMinDateTime || formMaxDateTime) && (
-                                                <div className="form-text">
-                                                    Chỉ nhập trong khoảng dữ liệu hiện có của trạm
-                                                    {formRange.minTime
-                                                        ? ` từ ${formatVNDateTime(formRange.minTime)}`
-                                                        : ""}
-                                                    {formRange.maxTime
-                                                        ? ` đến ${formatVNDateTime(formRange.maxTime)}`
-                                                        : ""}
-                                                    .
-                                                </div>
-                                            )}
                                             {formErrors.ThoiDiem && (
                                                 <div className="error-text">{formErrors.ThoiDiem}</div>
                                             )}

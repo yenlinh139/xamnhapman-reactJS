@@ -172,11 +172,14 @@ const renderIntervals = (intervals) =>
         .map((interval) => `Từ ${formatForecastTime(interval.start)} đến ${formatForecastTime(interval.end)}`)
         .join("; ");
 
+const RISK_LABEL_BY_LEVEL = Object.fromEntries(RISK_LEVELS.map((item) => [item.level, item.label]));
+
 const renderRiskCell = (bucket, level) => {
+    const label = escapeHtml(RISK_LABEL_BY_LEVEL[level] || "");
     if (!bucket)
-        return `<td class="salinity-report-risk-cell salinity-report-risk-empty salinity-report-risk-col--${level}" data-risk-col="${level}">-</td>`;
+        return `<td class="salinity-report-risk-cell salinity-report-risk-empty salinity-report-risk-col--${level}" data-risk-col="${level}" data-label="${label}">-</td>`;
     return `
-        <td class="salinity-report-risk-cell salinity-report-risk-col--${level}" data-risk-col="${level}">
+        <td class="salinity-report-risk-cell salinity-report-risk-col--${level}" data-risk-col="${level}" data-label="${label}">
             <div class="salinity-report-risk-range">Khoảng độ mặn: ${formatSalinity(bucket.min)} - ${formatSalinity(bucket.max)} ‰</div>
             <div class="salinity-report-risk-time">Khoảng thời gian: ${renderIntervals(bucket.intervals)}</div>
         </td>
@@ -191,26 +194,26 @@ const renderStationRow = (station) => {
         ? (() => {
               const badge = getRiskBadgeMeta(observed.value, toClassificationCode(code));
               return `
-                <td>${escapeHtml(formatObservedTime(observed.time))}</td>
-                <td>${formatSalinity(observed.value)} ‰</td>
-                <td>
+                <td data-label="Thời điểm">${escapeHtml(formatObservedTime(observed.time))}</td>
+                <td data-label="Độ mặn">${formatSalinity(observed.value)} ‰</td>
+                <td data-label="Cấp độ rủi ro">
                     <span class="salinity-report-badge" style="color: ${badge.textColor}; background-color: ${badge.backgroundColor}">
                         ${escapeHtml(badge.description)}
                     </span>
                 </td>
               `;
           })()
-        : `<td colspan="3" class="salinity-report-empty-cell">Chưa có số liệu quan trắc</td>`;
+        : `<td colspan="3" class="salinity-report-empty-cell" data-label="Quan trắc">Chưa có số liệu quan trắc</td>`;
 
     const windowCell = forecastWindow
-        ? `<td>Từ ${formatForecastTime(forecastWindow.start)} đến ${formatForecastTime(forecastWindow.end)}</td>`
-        : `<td class="salinity-report-empty-cell">Chưa có dự báo</td>`;
+        ? `<td data-label="Khoảng thời gian dự báo">Từ ${formatForecastTime(forecastWindow.start)} đến ${formatForecastTime(forecastWindow.end)}</td>`
+        : `<td class="salinity-report-empty-cell" data-label="Dự báo">Chưa có dự báo</td>`;
 
     const riskCells = RISK_LEVELS.map((item) => renderRiskCell(groups?.[item.level], item.level)).join("");
 
     return `
         <tr class="salinity-report-row" data-code="${escapeHtml(code)}" data-type="${escapeHtml(type)}" tabindex="0" role="button">
-            <td class="salinity-report-col-station">
+            <td class="salinity-report-col-station" data-label="Điểm đo mặn/Trạm IoT">
                 <i class="fas ${type === "iot" ? "fa-tower-broadcast" : "fa-location-dot"}"
                    title="${type === "iot" ? "Trạm IoT" : "Điểm đo mặn"}"></i>
                 ${escapeHtml(name)}${type === "iot" ? " (IoT)" : ""}

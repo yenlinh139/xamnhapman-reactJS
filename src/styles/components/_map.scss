@@ -1787,6 +1787,90 @@ button:hover,
     }
 }
 
+// Báo cáo nhanh độ mặn trên màn hình hẹp (điện thoại): bảng nhiều cột không vừa màn hình và menu
+// trái lúc này ẩn hẳn (không còn chiếm --sidebar-width) nên khung báo cáo nên chiếm TOÀN bộ màn
+// hình thay vì chỉ phần bên phải menu, đồng thời đổi bảng thành danh sách "thẻ" (mỗi dòng xếp dọc
+// từng cột, có nhãn) để đọc được hết thông tin mà không phải cuộn ngang.
+@media (max-width: 768px) {
+    .legend-container.legend-report-container:not(.is-collapsed) {
+        left: 8px !important;
+        right: 8px !important;
+        top: 8px !important;
+        bottom: 8px !important;
+        transform: none;
+        max-height: none;
+    }
+
+    .legend-container.legend-report-container .legend-content {
+        max-height: none;
+        flex: 1 1 auto;
+    }
+
+    .salinity-report-backdrop {
+        left: 0;
+    }
+
+    .salinity-report-scroll {
+        overflow-x: visible;
+    }
+
+    .salinity-report-table {
+        thead {
+            display: none;
+        }
+
+        tbody,
+        tr {
+            display: block;
+            width: 100%;
+        }
+
+        tr {
+            margin-bottom: 10px;
+            border: 1px solid #e3e8ef;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        td {
+            display: flex;
+            gap: 8px;
+            width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box;
+            white-space: normal;
+
+            &[colspan] {
+                justify-content: center;
+            }
+
+            &::before {
+                content: attr(data-label);
+                flex: 0 0 42%;
+                font-weight: 700;
+                color: #334155;
+            }
+        }
+
+        td.salinity-report-col-station {
+            background: #f4f6f9;
+            font-weight: 700;
+
+            &::before {
+                content: none;
+            }
+        }
+
+        td.salinity-report-empty-cell::before {
+            content: none;
+        }
+
+        .salinity-report-col-hidden {
+            display: none;
+        }
+    }
+}
+
 /* Modern Popup Styles */
 .modern-popup {
     background: linear-gradient(145deg, #ffffff, #f8f9fa);

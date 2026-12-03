@@ -4,6 +4,7 @@ import Header from "@pages/themes/headers/Header";
 import Footer from "@pages/themes/footer/Footer";
 import axiosInstance from "@config/axios-config";
 import { formatSummaryTime } from "@components/map/administrativeSummary";
+import { formatVNDate, formatVNHour } from "@common/vnDateTime";
 import { RISK_COLOR_MAP } from "@pages/map/SalinityRiskLegend";
 import BulletinSubscribeModal from "@pages/bulletin/BulletinSubscribeModal";
 import SalinityReport from "@pages/salinity/SalinityReport";
@@ -78,10 +79,25 @@ const currentXnmText = (bulletin) => {
 
 // "Dự báo XNM (10 ngày tới)": độ mặn dự báo lớn nhất trong cả chuỗi dự báo, liệt kê ĐỦ các mốc
 // giờ đạt giá trị đó.
+// Gom các mốc giờ cùng ngày lại với nhau, vd "00:00, 02:00, 04:00 05/12/2026; 00:00, 04:00 06/12/2026",
+// thay vì lặp lại ngày sau mỗi giờ.
+const groupTimesByDay = (times) => {
+    const groups = [];
+    times.forEach((time) => {
+        const withOffset = /([+-]\d{2}:\d{2}|Z)$/.test(time) ? time : `${time}+07:00`;
+        const day = formatVNDate(withOffset);
+        const hour = formatVNHour(withOffset);
+        const lastGroup = groups[groups.length - 1];
+        if (lastGroup && lastGroup.day === day) lastGroup.hours.push(hour);
+        else groups.push({ day, hours: [hour] });
+    });
+    return groups.map((group) => `${group.hours.join(", ")} ${group.day}`).join("; ");
+};
+
 const forecastXnmText = (bulletin) => {
     if (!bulletin.forecast || !bulletin.forecastWindow) return "Chưa có số liệu dự báo độ mặn";
     const { start, end } = bulletin.forecastWindow;
-    const times = bulletin.forecast.times.map((time) => formatSummaryTime(time, "time")).join(", ");
+    const times = groupTimesByDay(bulletin.forecast.times);
     return `Trong 10 ngày tới từ ${formatDMY(start)} đến ngày ${formatDMY(end)}, độ mặn tại điểm đo dự báo đạt giá trị lớn nhất là ${formatNumber(bulletin.forecast.value)} ‰ (ghi nhận vào lúc ${times})`;
 };
 

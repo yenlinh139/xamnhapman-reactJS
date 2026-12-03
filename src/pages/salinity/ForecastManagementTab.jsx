@@ -9,6 +9,7 @@ import { TOAST } from "@/common/constants";
 import LocalizedDateInput from "@components/common/LocalizedDateInput";
 import { useSortableRows } from "@common/useSortableRows";
 import SortableHeader from "@components/common/SortableHeader";
+import { getRiskBadgeMeta } from "@common/salinityClassification";
 
 const FORECAST_TIMEZONE = "Asia/Ho_Chi_Minh";
 const FORECAST_TZ_OFFSET = "+07:00";
@@ -327,13 +328,6 @@ const ForecastManagementTab = ({ userInfo, group }) => {
         }
     };
 
-    const openCreateDataModal = () => {
-        setDataModalMode("create");
-        setDataForm({ ...buildEmptyForm(stations), runId: selectedRunId || runs[0]?.run_id || "" });
-        setDataFormErrors({});
-        setShowDataModal(true);
-    };
-
     const openEditDataModal = (row) => {
         setDataModalMode("edit");
         setDataForm({
@@ -521,14 +515,6 @@ const ForecastManagementTab = ({ userInfo, group }) => {
                                 <i className="fas fa-file-excel me-1"></i>
                                 {isExporting ? "Đang xuất..." : "Xuất Excel"}
                             </button>
-                            <button
-                                className="btn btn-outline-primary"
-                                onClick={() => exportForecastData("csv")}
-                                disabled={dataLoading || isExporting}
-                            >
-                                <i className="fas fa-file-csv me-1"></i>
-                                {isExporting ? "Đang xuất..." : "Xuất CSV"}
-                            </button>
                         </div>
                     </div>
 
@@ -543,14 +529,17 @@ const ForecastManagementTab = ({ userInfo, group }) => {
                                     <i className={`fas fa-sync-alt me-1 ${isSyncing ? "fa-spin" : ""}`}></i>
                                     {isSyncing ? "Đang đồng bộ..." : "Đồng bộ dự báo"}
                                 </button>
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={openCreateDataModal}
-                                    disabled={runs.length === 0}
-                                >
-                                    <i className="fas fa-plus me-1"></i>
-                                    Thêm dữ liệu dự báo
-                                </button>
+                                {selectedRun && (
+                                    <button
+                                        className="btn btn-outline-danger"
+                                        onClick={() =>
+                                            setDeleteConfig({ type: "run", target: selectedRun.run_id })
+                                        }
+                                    >
+                                        <i className="fas fa-trash me-1"></i>
+                                        Xóa lượt dự báo
+                                    </button>
+                                )}
                             </>
                         )}
                     </div>
@@ -560,34 +549,23 @@ const ForecastManagementTab = ({ userInfo, group }) => {
             {selectedRun && (
                 <div className="d-flex flex-wrap align-items-center gap-3 mb-3 small text-muted">
                     <span>
-                        <strong>Mã lượt:</strong> {selectedRun.run_id}
+                        <strong>Thời điểm phát hành:</strong> {toDisplayDateTime(selectedRun.issued_at)}
                     </span>
                     <span>
-                        <strong>Phát hành:</strong> {toDisplayDateTime(selectedRun.issued_at)}
+                        <strong>Khoảng dự báo:</strong> từ {toDisplayDateTime(selectedRun.forecast_start_at)}{" "}
+                        đến {toDisplayDateTime(selectedRun.forecast_end_at)}
                     </span>
                     <span>
-                        <strong>Bắt đầu dự báo:</strong> {toDisplayDateTime(selectedRun.forecast_start_at)}
+                        <strong>Tần suất dự báo:</strong> {selectedRun.interval_hours ?? "-"} giờ
                     </span>
                     <span>
-                        <strong>Bước thời gian:</strong> {selectedRun.interval_hours ?? "-"} giờ
+                        <strong>Hạn dự báo:</strong> {selectedRun.horizon_days ?? "-"} ngày
                     </span>
                     <span>
-                        <strong>Tầm dự báo:</strong> {selectedRun.horizon_days ?? "-"} ngày
-                    </span>
-                    <span>
-                        <strong>Số mốc:</strong> {selectedRun.value_count}
+                        <strong>Tổng bản ghi:</strong> {selectedRun.value_count}
                     </span>
                     {selectedRun.is_synthetic && (
                         <span className="badge bg-warning text-dark">Dữ liệu giả lập</span>
-                    )}
-                    {userInfo && (
-                        <button
-                            className="btn btn-sm btn-outline-danger ms-auto"
-                            onClick={() => setDeleteConfig({ type: "run", target: selectedRun.run_id })}
-                        >
-                            <i className="fas fa-trash me-1"></i>
-                            Xóa lượt dự báo
-                        </button>
                     )}
                 </div>
             )}
@@ -673,14 +651,34 @@ const ForecastManagementTab = ({ userInfo, group }) => {
                                             <td>{(currentPage - 1) * limit + index + 1}</td>
                                             <td>{toDisplayDateTime(row.ThoiDiem)}</td>
                                             {showRunColumn && <td className="small">{row.run_id}</td>}
-                                            {stations.map((s) => (
-                                                <td key={s.manualCode}>
-                                                    <div>{formatMetric(row[s.manualCode], 2)}</div>
-                                                    <div className="text-muted small">
-                                                        {formatMetric(row[`${s.manualCode}_Daily`], 2)}
-                                                    </div>
-                                                </td>
-                                            ))}
+                                            {stations.map((s) => {
+                                                const risk2h = getRiskBadgeMeta(
+                                                    row[s.manualCode],
+                                                    s.manualCode,
+                                                );
+                                                const riskDaily = getRiskBadgeMeta(
+                                                    row[`${s.manualCode}_Daily`],
+                                                    s.manualCode,
+                                                );
+                                                return (
+                                                    <td key={s.manualCode}>
+                                                        <div
+                                                            className="fw-semibold"
+                                                            style={{ color: risk2h.textColor }}
+                                                            title={risk2h.description}
+                                                        >
+                                                            {formatMetric(row[s.manualCode], 2)}
+                                                        </div>
+                                                        <div
+                                                            className="small"
+                                                            style={{ color: riskDaily.textColor }}
+                                                            title={riskDaily.description}
+                                                        >
+                                                            {formatMetric(row[`${s.manualCode}_Daily`], 2)}
+                                                        </div>
+                                                    </td>
+                                                );
+                                            })}
                                             {userInfo && (
                                                 <td>
                                                     <div className="d-flex gap-2">

@@ -405,16 +405,6 @@ const IoTManagementTab = ({ userInfo }) => {
         setInputDateFilter(DEFAULT_IOT_INPUT_FILTERS);
     };
 
-    const openCreateDataModal = () => {
-        setDataModalMode("create");
-        setDataForm({
-            ...DEFAULT_IOT_DATA_FORM,
-            serial_number: filters.serialNumber || "",
-        });
-        setDataFormErrors({});
-        setShowDataModal(true);
-    };
-
     const openEditDataModal = (row) => {
         setDataModalMode("edit");
         setDataForm({
@@ -442,8 +432,13 @@ const IoTManagementTab = ({ userInfo }) => {
         }
         if (!dataForm.date_time) {
             nextErrors.date_time = "Thời gian đo là bắt buộc";
-        } else if (!parseDisplayDateToIso(dataForm.date_time)) {
-            nextErrors.date_time = "Thời gian đo phải đúng định dạng dd/mm/yyyy";
+        } else {
+            const isoDateCheck = parseDisplayDateToIso(dataForm.date_time);
+            if (!isoDateCheck) {
+                nextErrors.date_time = "Thời gian đo phải đúng định dạng dd/mm/yyyy";
+            } else if (isoDateCheck > TODAY_ISO) {
+                nextErrors.date_time = "Không được nhập thời gian trong tương lai";
+            }
         }
         if (Object.keys(nextErrors).length > 0) {
             setDataFormErrors(nextErrors);
@@ -707,15 +702,6 @@ const IoTManagementTab = ({ userInfo }) => {
                                 {exporting === "geojson" ? "Đang xuất..." : "Xuất GeoJSON"}
                             </button>
                         </div>
-                    </div>
-
-                    <div className="filter-right d-flex gap-2 flex-nowrap justify-content-end align-items-end">
-                        {userInfo && (
-                            <button className="btn btn-primary" onClick={openCreateDataModal}>
-                                <i className="fas fa-plus me-1"></i>
-                                Thêm dữ liệu mới
-                            </button>
-                        )}
                     </div>
                 </div>
             </div>
