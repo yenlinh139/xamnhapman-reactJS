@@ -10,10 +10,12 @@ const GROUPS = [
 ];
 
 const EMPTY_SELECTION = { salinity: [], iot: [], huyen: [] };
+const EMPTY_EMAIL_SETTINGS = { emailEnabled: false, notifyEmail: "", accountEmail: "" };
 
 const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
     const [options, setOptions] = useState(null);
     const [selected, setSelected] = useState(EMPTY_SELECTION);
+    const [emailSettings, setEmailSettings] = useState(EMPTY_EMAIL_SETTINGS);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
@@ -24,8 +26,14 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
         Promise.all([axiosInstance.get("/bulletin/options"), axiosInstance.get("/bulletin/subscriptions")])
             .then(([optionsResponse, subscriptionsResponse]) => {
                 if (cancelled) return;
+                const { emailEnabled, notifyEmail, accountEmail, ...selection } = subscriptionsResponse.data;
                 setOptions(optionsResponse.data);
-                setSelected({ ...EMPTY_SELECTION, ...subscriptionsResponse.data });
+                setSelected({ ...EMPTY_SELECTION, ...selection });
+                setEmailSettings({
+                    emailEnabled: emailEnabled === true,
+                    notifyEmail: notifyEmail || accountEmail || "",
+                    accountEmail: accountEmail || "",
+                });
             })
             .catch((error) => {
                 console.error("Lỗi tải thông tin đăng ký bản tin:", error);
@@ -61,9 +69,20 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+        if (
+            emailSettings.emailEnabled &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailSettings.notifyEmail.trim())
+        ) {
+            ToastCommon(TOAST.ERROR, "Vui lòng nhập email hợp lệ hoặc tắt nhận thông báo qua Email");
+            return;
+        }
         setSaving(true);
         try {
-            const { data } = await axiosInstance.put("/bulletin/subscriptions", selected);
+            const { data } = await axiosInstance.put("/bulletin/subscriptions", {
+                ...selected,
+                emailEnabled: emailSettings.emailEnabled,
+                notifyEmail: emailSettings.notifyEmail.trim(),
+            });
             ToastCommon(TOAST.SUCCESS, data?.message || "Đăng ký nhận bản tin thành công");
             onSaved?.(data?.subscriptions || selected);
             onClose();
@@ -95,9 +114,56 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
                         ) : (
                             <>
                                 <p className="text-muted small">
-                                    Chọn các khu vực muốn nhận bản tin. Đăng kí theo huyện sẽ nhận bản tin của
-                                    mọi điểm đo mặn, trạm IoT nằm trong huyện đó.
+                                    Chọn Điểm đo mặn, Trạm IoT hoặc Quận/Huyện để theo dõi. Các mục đã đăng kí
+                                    trước đó được đánh dấu sẵn.
                                 </p>
+
+                                <div className="border rounded p-3 mb-3 bg-light-subtle">
+                                    <div className="fw-bold mb-2">Nhận bản tin qua Email</div>
+                                    <div className="form-check form-switch mb-2">
+                                        <input
+                                            id="bulletin-email-enabled"
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={emailSettings.emailEnabled}
+                                            onChange={(event) =>
+                                                setEmailSettings((current) => ({
+                                                    ...current,
+                                                    emailEnabled: event.target.checked,
+                                                }))
+                                            }
+                                        />
+                                        <label className="form-check-label" htmlFor="bulletin-email-enabled">
+                                            {emailSettings.emailEnabled
+                                                ? "Tắt gửi thông báo qua Email"
+                                                : "Bật gửi thông báo qua Email"}
+                                        </label>
+                                    </div>
+                                    <input
+                                        type="email"
+                                        className="form-control mb-2"
+                                        placeholder="Nhập email nhận thông báo"
+                                        value={emailSettings.notifyEmail}
+                                        disabled={!emailSettings.emailEnabled}
+                                        onChange={(event) =>
+                                            setEmailSettings((current) => ({
+                                                ...current,
+                                                notifyEmail: event.target.value,
+                                            }))
+                                        }
+                                    />
+                                    <ul className="text-muted small mb-0 ps-3">
+                                        <li>
+                                            <strong>Cảnh báo:</strong> Gửi email khi điểm đo/trạm IoT có mức
+                                            rủi ro từ <strong>cấp 1 trở lên</strong>.
+                                        </li>
+                                        <li>
+                                            <strong>Dự báo:</strong> Gửi email ngay khi có bản tin dự báo mới,
+                                            bất kể mức rủi ro.
+                                        </li>
+                                    </ul>
+                                </div>
+
                                 {GROUPS.map((group) => (
                                     <fieldset key={group.key} className="mb-3">
                                         <legend className="fs-6 fw-bold mb-2 d-flex align-items-center flex-wrap gap-2">
