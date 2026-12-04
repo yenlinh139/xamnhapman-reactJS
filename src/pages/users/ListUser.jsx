@@ -75,6 +75,12 @@ const ListUser = ({ setUserEdit }) => {
                     return sortConfig.direction === "asc" ? aValue - bValue : bValue - aValue;
                 }
 
+                if (sortConfig.key === "last_activity_at") {
+                    aValue = aValue ? new Date(aValue).getTime() : 0;
+                    bValue = bValue ? new Date(bValue).getTime() : 0;
+                    return sortConfig.direction === "asc" ? aValue - bValue : bValue - aValue;
+                }
+
                 if (
                     ["name", "email", "phone", "feedback_name", "feedback_message"].includes(sortConfig.key)
                 ) {
@@ -259,6 +265,10 @@ const ListUser = ({ setUserEdit }) => {
                                     <span>Phân quyền</span>
                                     {getSortIcon("role")}
                                 </th>
+                                <th onClick={() => handleSort("last_activity_at")} className="sortable-header">
+                                    <span>Thời điểm</span>
+                                    {getSortIcon("last_activity_at")}
+                                </th>
                                 <th>Hành động</th>
                             </tr>
                         </thead>
@@ -274,7 +284,7 @@ const ListUser = ({ setUserEdit }) => {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="6" className="text-center">
+                                    <td colSpan="7" className="text-center">
                                         Không tìm thấy người dùng nào phù hợp với tiêu chí tìm kiếm
                                     </td>
                                 </tr>

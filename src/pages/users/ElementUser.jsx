@@ -12,6 +12,13 @@ const displayPhone = (phone) => {
     return normalized;
 };
 
+const displayLastActivity = (value) => {
+    if (!value) return "-";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
+    return date.toLocaleString("vi-VN");
+};
+
 function ElementUser({ user, handleEditUser, handleShowModal }) {
     const navigate = useNavigate();
 
@@ -70,6 +77,9 @@ function ElementUser({ user, handleEditUser, handleShowModal }) {
                         <option value={1}>Kĩ thuật viên</option>
                         <option value={2}>Khách</option>
                     </select>
+                </td>
+                <td>
+                    <span className="my-truncate text-truncate">{displayLastActivity(user.last_activity_at)}</span>
                 </td>
                 <td>
                     <button

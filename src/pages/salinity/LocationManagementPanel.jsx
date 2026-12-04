@@ -5,7 +5,7 @@ import { ToastCommon } from "@/components/ToastCommon";
 import { TOAST } from "@/common/constants";
 import AddLocationModal from "@components/common/AddLocationModal";
 import { decimalToDMS } from "@components/convertDMSToDecimal";
-import { toDecimalCoordinate } from "@common/dataExport";
+import { exportToExcel, exportToGeoJSON, toDecimalCoordinate, toPointGeometry } from "@common/dataExport";
 import SortableHeader from "@components/common/SortableHeader";
 import { useSortableRows } from "@common/useSortableRows";
 
@@ -102,6 +102,7 @@ const LocationManagementPanel = ({ userInfo, type }) => {
     const [saving, setSaving] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    const [exporting, setExporting] = useState("");
 
     const loadRows = useCallback(async () => {
         try {
@@ -213,16 +214,69 @@ const LocationManagementPanel = ({ userInfo, type }) => {
         getSortValue,
     });
 
+    const handleExport = (format) => {
+        if (exporting || rows.length === 0) return;
+        try {
+            setExporting(format);
+            const fileName = `vi_tri_${type}.${format}`;
+            if (format === "xlsx") {
+                const records = sortedRows.map((row, index) => ({
+                    STT: index + 1,
+                    "Mã": row.code,
+                    [config.nameLabel]: row.name,
+                    "Vĩ độ": row.lat,
+                    "Kinh độ": row.lng,
+                    ...Object.fromEntries(extraFields.map((field) => [field.label, row.extra[field.key] || ""])),
+                }));
+                exportToExcel(records, { sheetName: "ViTri", fileName });
+            } else {
+                const items = sortedRows.map((row) => ({
+                    geometry: toPointGeometry(row.lng, row.lat),
+                    properties: {
+                        Ma: row.code,
+                        [config.nameLabel]: row.name,
+                        ...Object.fromEntries(extraFields.map((field) => [field.label, row.extra[field.key] || ""])),
+                    },
+                }));
+                exportToGeoJSON(items, { name: config.label, fileName });
+            }
+            ToastCommon(TOAST.SUCCESS, `Đã xuất ${rows.length.toLocaleString("vi-VN")} vị trí ra file ${format === "xlsx" ? "Excel" : "GeoJSON"}`);
+        } catch (exportError) {
+            console.error("Error exporting locations:", exportError);
+            ToastCommon(TOAST.ERROR, exportError?.message || "Không thể xuất dữ liệu");
+        } finally {
+            setExporting("");
+        }
+    };
+
     return (
         <div className="location-management-panel">
-            {userInfo && (
-                <div className="d-flex justify-content-end mb-2">
+            <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div className="d-flex gap-2">
+                    <button
+                        className="btn btn-success btn-sm"
+                        onClick={() => handleExport("xlsx")}
+                        disabled={loading || rows.length === 0 || Boolean(exporting)}
+                    >
+                        <i className="fas fa-file-excel me-1"></i>
+                        {exporting === "xlsx" ? "Đang xuất..." : "Xuất Excel"}
+                    </button>
+                    <button
+                        className="btn btn-outline-primary btn-sm"
+                        onClick={() => handleExport("geojson")}
+                        disabled={loading || rows.length === 0 || Boolean(exporting)}
+                    >
+                        <i className="fas fa-map-marker-alt me-1"></i>
+                        {exporting === "geojson" ? "Đang xuất..." : "Xuất GeoJSON"}
+                    </button>
+                </div>
+                {userInfo && (
                     <button className="btn btn-primary btn-sm" onClick={() => setShowCreateModal(true)}>
                         <i className="fas fa-plus me-1"></i>
                         Thêm vị trí
                     </button>
-                </div>
-            )}
+                )}
+            </div>
 
             {error && <div className="error-message">{error}</div>}
 
