@@ -113,8 +113,7 @@ const buildEmptyForm = (stations) => ({
 const ForecastManagementTab = ({ userInfo, group }) => {
     const groupParams = useMemo(() => (group ? { group } : {}), [group]);
     const fallbackStations = group === "iot" ? FALLBACK_IOT_STATIONS : FALLBACK_STATIONS;
-    // Trạm IoT hiển thị tên tiếng Việt (mã CKC_IoT... chỉ là mã nội bộ); điểm đo mặn giữ mã quen dùng
-    const columnLabel = (station) => (group === "iot" ? station.displayName : station.manualCode);
+    const columnLabel = (station) => station.displayName;
     const fullLabel = (station) =>
         group === "iot" ? station.displayName : `${station.displayName} (${station.manualCode})`;
     const [stations, setStations] = useState(fallbackStations);
