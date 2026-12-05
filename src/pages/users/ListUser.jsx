@@ -265,7 +265,10 @@ const ListUser = ({ setUserEdit }) => {
                                     <span>Phân quyền</span>
                                     {getSortIcon("role")}
                                 </th>
-                                <th onClick={() => handleSort("last_activity_at")} className="sortable-header">
+                                <th
+                                    onClick={() => handleSort("last_activity_at")}
+                                    className="sortable-header"
+                                >
                                     <span>Thời điểm</span>
                                     {getSortIcon("last_activity_at")}
                                 </th>

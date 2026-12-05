@@ -222,11 +222,13 @@ const LocationManagementPanel = ({ userInfo, type }) => {
             if (format === "xlsx") {
                 const records = sortedRows.map((row, index) => ({
                     STT: index + 1,
-                    "Mã": row.code,
+                    Mã: row.code,
                     [config.nameLabel]: row.name,
                     "Vĩ độ": row.lat,
                     "Kinh độ": row.lng,
-                    ...Object.fromEntries(extraFields.map((field) => [field.label, row.extra[field.key] || ""])),
+                    ...Object.fromEntries(
+                        extraFields.map((field) => [field.label, row.extra[field.key] || ""]),
+                    ),
                 }));
                 exportToExcel(records, { sheetName: "ViTri", fileName });
             } else {
@@ -235,12 +237,17 @@ const LocationManagementPanel = ({ userInfo, type }) => {
                     properties: {
                         Ma: row.code,
                         [config.nameLabel]: row.name,
-                        ...Object.fromEntries(extraFields.map((field) => [field.label, row.extra[field.key] || ""])),
+                        ...Object.fromEntries(
+                            extraFields.map((field) => [field.label, row.extra[field.key] || ""]),
+                        ),
                     },
                 }));
                 exportToGeoJSON(items, { name: config.label, fileName });
             }
-            ToastCommon(TOAST.SUCCESS, `Đã xuất ${rows.length.toLocaleString("vi-VN")} vị trí ra file ${format === "xlsx" ? "Excel" : "GeoJSON"}`);
+            ToastCommon(
+                TOAST.SUCCESS,
+                `Đã xuất ${rows.length.toLocaleString("vi-VN")} vị trí ra file ${format === "xlsx" ? "Excel" : "GeoJSON"}`,
+            );
         } catch (exportError) {
             console.error("Error exporting locations:", exportError);
             ToastCommon(TOAST.ERROR, exportError?.message || "Không thể xuất dữ liệu");

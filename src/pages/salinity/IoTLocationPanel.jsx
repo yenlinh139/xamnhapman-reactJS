@@ -166,7 +166,10 @@ const IoTLocationPanel = ({ userInfo }) => {
                 }));
                 exportToGeoJSON(items, { name: "Trạm IoT", fileName });
             }
-            ToastCommon(TOAST.SUCCESS, `Đã xuất ${rows.length.toLocaleString("vi-VN")} vị trí ra file ${type === "xlsx" ? "Excel" : "GeoJSON"}`);
+            ToastCommon(
+                TOAST.SUCCESS,
+                `Đã xuất ${rows.length.toLocaleString("vi-VN")} vị trí ra file ${type === "xlsx" ? "Excel" : "GeoJSON"}`,
+            );
         } catch (exportError) {
             console.error("Error exporting IoT locations:", exportError);
             ToastCommon(TOAST.ERROR, exportError?.message || "Không thể xuất dữ liệu");

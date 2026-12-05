@@ -79,7 +79,9 @@ function ElementUser({ user, handleEditUser, handleShowModal }) {
                     </select>
                 </td>
                 <td>
-                    <span className="my-truncate text-truncate">{displayLastActivity(user.last_activity_at)}</span>
+                    <span className="my-truncate text-truncate">
+                        {displayLastActivity(user.last_activity_at)}
+                    </span>
                 </td>
                 <td>
                     <button
