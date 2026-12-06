@@ -915,7 +915,7 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
                                                     : "--",
                                                 label: `Max độ mặn ngày ${new Date(
                                                     reportData.reportDate,
-                                                ).toLocaleDateString("vi-VN")} (‰)`,
+                                                ).toLocaleDateString("vi-VN")}`,
                                             },
                                             {
                                                 key: "previous",
@@ -925,7 +925,8 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
                                                 value: previousMax
                                                     ? `${formatSalinity(previousMax.value)} ‰`
                                                     : "--",
-                                                label: `Max ${getPreviousObservationDateLabel()}`,
+                                                // Giá trị đã có đơn vị ‰ rồi nên bỏ "(‰)" lặp lại trong nhãn
+                                                label: `Max ${getPreviousObservationDateLabel().replace(/\s*\(‰\)\s*$/, "")}`,
                                             },
                                             {
                                                 key: "prevYear",
@@ -937,7 +938,7 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
                                                     : "--",
                                                 label: `Max độ mặn tháng ${getCurrentMonthYear().month}/${
                                                     getCurrentMonthYear().year - 1
-                                                } (‰)`,
+                                                }`,
                                             },
                                             {
                                                 key: "allYears",
@@ -947,7 +948,7 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
                                                 value: allYearsMax
                                                     ? `${formatSalinity(allYearsMax.value)} ‰`
                                                     : "--",
-                                                label: `Max độ mặn tháng ${getCurrentMonthYear().month}/TBNN (‰)`,
+                                                label: `Max độ mặn tháng ${getCurrentMonthYear().month}/TBNN`,
                                             },
                                         ].map((tile) => (
                                             <div className={tile.colClass} key={tile.key}>
