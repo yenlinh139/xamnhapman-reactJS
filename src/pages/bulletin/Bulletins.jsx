@@ -23,6 +23,11 @@ const ALERT_TYPES = [
     { key: "forecast", label: "Dự báo" },
 ];
 
+const OBSERVED_TYPES = [
+    { key: "salinity", label: "Điểm đo mặn" },
+    { key: "iot", label: "Trạm IoT" },
+];
+
 const TARGET_GROUPS = [
     { key: "salinity", label: "Điểm đo mặn" },
     { key: "iot", label: "Trạm IoT" },
@@ -276,6 +281,7 @@ const BulletinDetailModal = ({ bulletin, onClose }) => {
 const Bulletins = () => {
     const [primaryTab, setPrimaryTab] = useState("observed");
     const [alertType, setAlertType] = useState("warning");
+    const [observedType, setObservedType] = useState("salinity");
     const type = primaryTab === "observed" ? "observed" : alertType;
     const [target, setTarget] = useState("");
     const [options, setOptions] = useState(null);
@@ -395,6 +401,27 @@ const Bulletins = () => {
                     </ul>
                 </div>
 
+                {primaryTab === "observed" && (
+                    <div className="bulletin-toolbar-row">
+                        <div
+                            className="bulletin-alert-toggle btn-group"
+                            role="group"
+                            aria-label="Loại trạm quan trắc"
+                        >
+                            {OBSERVED_TYPES.map((item) => (
+                                <button
+                                    key={item.key}
+                                    type="button"
+                                    className={`btn ${observedType === item.key ? "active" : ""}`}
+                                    onClick={() => setObservedType(item.key)}
+                                >
+                                    {item.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {primaryTab === "alerts" && (
                     <div className="bulletin-toolbar-row">
                         <div
@@ -467,7 +494,7 @@ const Bulletins = () => {
                 )}
 
                 {type === "observed" ? (
-                    <SalinityReport embedded />
+                    <SalinityReport embedded stationType={observedType} />
                 ) : state.loading ? (
                     <div className="text-center py-5">
                         <div className="spinner-border text-primary" role="status">

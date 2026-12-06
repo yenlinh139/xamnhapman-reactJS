@@ -129,7 +129,9 @@ const STATION_LOCATIONS = [
 ];
 
 // embedded: hiển thị bên trong trang Bản tin (không kèm Header/Footer riêng)
-const SalinityReport = ({ embedded = false }) => {
+// stationType: "salinity" (điểm đo mặn, mặc định) hoặc "iot" (trạm IoT) - chọn nguồn dữ liệu báo cáo
+const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
+    const isIot = stationType === "iot";
     const { userInfo } = useSelector((state) => state.authStore);
     const [loading, setLoading] = useState(false);
     const [reportData, setReportData] = useState(null);
@@ -141,19 +143,12 @@ const SalinityReport = ({ embedded = false }) => {
     const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
     const reportStations = React.useMemo(() => {
-        const salinityStations = Array.isArray(reportData?.stations) ? reportData.stations : [];
-        const iotFallbackStations = Array.isArray(reportData?.iotStations) ? reportData.iotStations : [];
-        return salinityStations.length > 0 ? salinityStations : iotFallbackStations;
-    }, [reportData?.stations, reportData?.iotStations]);
+        const key = isIot ? "iotStations" : "stations";
+        return Array.isArray(reportData?.[key]) ? reportData[key] : [];
+    }, [reportData, isIot]);
 
-    const isUsingIoTStations = React.useMemo(() => {
-        const salinityStations = Array.isArray(reportData?.stations) ? reportData.stations : [];
-        const iotFallbackStations = Array.isArray(reportData?.iotStations) ? reportData.iotStations : [];
-        return salinityStations.length === 0 && iotFallbackStations.length > 0;
-    }, [reportData?.stations, reportData?.iotStations]);
-
-    const stationCountLabel = isUsingIoTStations ? "Trạm IoT" : "Điểm đo mặn";
-    const stationNameLabel = isUsingIoTStations ? "Tên trạm IoT" : "Tên điểm đo mặn";
+    const stationCountLabel = isIot ? "Trạm IoT" : "Điểm đo mặn";
+    const stationNameLabel = isIot ? "Tên trạm IoT" : "Tên điểm đo mặn";
 
     // Check if user is logged in
     const isLoggedIn = localStorage.getItem("access_token");
@@ -239,7 +234,7 @@ const SalinityReport = ({ embedded = false }) => {
             // Configure PDF options for optimal A4 portrait layout
             const options = {
                 margin: [10, 10, 10, 5], // Reduced margins for better space utilization
-                filename: `BaoCaoDoMan_TPHCM_${formattedDate}.pdf`,
+                filename: `BaoCaoDoMan_${isIot ? "TramIoT" : "DiemDoMan"}_TPHCM_${formattedDate}.pdf`,
                 image: {
                     type: "png", // PNG for sharper text
                     quality: 1.0, // Maximum quality
@@ -677,23 +672,38 @@ const SalinityReport = ({ embedded = false }) => {
         return stationLocation ? stationLocation.location : stationName;
     };
 
+    // Phụ lục vị trí: điểm đo mặn dùng bảng tĩnh STATION_LOCATIONS (UTM x/y),
+    // trạm IoT dùng toạ độ kinh độ/vĩ độ + ghi chú lưu trong iot_stations.
+    const appendixLocations = React.useMemo(() => {
+        if (!isIot) return STATION_LOCATIONS;
+        return reportStations.map((station) => ({
+            id: station.stationCode || station.stationName,
+            name: station.stationName,
+            location: station.note || station.stationName,
+            coordinates: { x: station.longitude || "--", y: station.latitude || "--" },
+        }));
+    }, [isIot, reportStations]);
+
     // Mặc định mở báo cáo của ngày có số liệu mới nhất
     useEffect(() => {
         axiosInstance
-            .get("/salinity-report-dates")
+            .get(isIot ? "/iot-report-dates" : "/salinity-report-dates")
             .then(({ data }) => {
                 const dates = Array.isArray(data) ? data : [];
                 setAvailableDates(dates);
                 if (dates.length > 0) {
                     setSelectedDate(dates[0]);
                     loadReportData(dates[0]);
+                } else {
+                    setSelectedDate("");
+                    setReportData(null);
                 }
             })
             .catch((error) => {
                 console.error("Error loading report dates:", error);
                 ToastCommon(TOAST.ERROR, "Không tải được danh sách ngày có số liệu");
             });
-    }, []);
+    }, [isIot]);
 
     return (
         <div className="salinity-report">
@@ -788,7 +798,9 @@ const SalinityReport = ({ embedded = false }) => {
                             <div className="pdf-header">
                                 <div className="pdf-header-gradient text-center">
                                     <h2 className="text-center mb-2 fw-bold text-dark">
-                                        BÁO CÁO GIÁM SÁT XÂM NHẬP MẶN TRÊN SÔNG RẠCH TPHCM
+                                        {isIot
+                                            ? "BÁO CÁO GIÁM SÁT XÂM NHẬP MẶN TẠI CÁC TRẠM IOT TPHCM"
+                                            : "BÁO CÁO GIÁM SÁT XÂM NHẬP MẶN TRÊN SÔNG RẠCH TPHCM"}
                                     </h2>
                                     <h4 className="text-center fw-bold text-dark">
                                         {formatDateVietnamese(selectedDate)}
@@ -1441,10 +1453,14 @@ const SalinityReport = ({ embedded = false }) => {
                                     &nbsp;
                                 </p>
                                 <h4 className="appendix-title">
-                                    PHỤ LỤC CÁC VỊ TRÍ LẤY MẪU KHẢO SÁT XÂM NHẬP MẶN
+                                    {isIot
+                                        ? "PHỤ LỤC CÁC VỊ TRÍ LẮP ĐẶT TRẠM IOT"
+                                        : "PHỤ LỤC CÁC VỊ TRÍ LẤY MẪU KHẢO SÁT XÂM NHẬP MẶN"}
                                 </h4>
                                 <h5 className="appendix-table-title text-center mb-3">
-                                    Bảng vị trí và tọa độ lấy mẫu khảo sát xâm nhập mặn
+                                    {isIot
+                                        ? "Bảng vị trí và tọa độ lắp đặt trạm IoT"
+                                        : "Bảng vị trí và tọa độ lấy mẫu khảo sát xâm nhập mặn"}
                                 </h5>
 
                                 <div className="table-responsive">
@@ -1461,17 +1477,17 @@ const SalinityReport = ({ embedded = false }) => {
                                                     <br />
                                                     <div className="d-flex">
                                                         <span style={{ width: "50%", textAlign: "center" }}>
-                                                            X (m)
+                                                            {isIot ? "Kinh độ" : "X (m)"}
                                                         </span>
                                                         <span style={{ width: "50%", textAlign: "center" }}>
-                                                            Y (m)
+                                                            {isIot ? "Vĩ độ" : "Y (m)"}
                                                         </span>
                                                     </div>
                                                 </th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {STATION_LOCATIONS.map((station) => (
+                                            {appendixLocations.map((station) => (
                                                 <tr key={station.id}>
                                                     <td style={{ textAlign: "center" }}>{station.id}</td>
                                                     <td>{station.name}</td>
