@@ -1090,6 +1090,11 @@
     padding: 12px 0;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 
+    // Container rộng hơn mặc định của Bootstrap để menu có đủ chỗ, không bị dồn xuống dòng
+    .container {
+        max-width: 1400px;
+    }
+
     .logo {
         flex: 1; // Logo nằm sát lề trái
         display: flex;
@@ -1106,14 +1111,16 @@
     }
 
     .nav-menu {
-        flex: 2; // Menu ở giữa trang
+        flex: 1; // Menu chiếm phần còn lại, căn giữa để khoảng cách với logo đều đặn
         display: flex;
-        justify-content: end;
+        justify-content: center;
         ul {
-            gap: 30px;
+            gap: 28px;
+            flex-wrap: nowrap;
 
             li {
                 list-style: none;
+                white-space: nowrap;
 
                 &.header-account-dropdown {
                     .dropdown-toggle::after {
@@ -1142,7 +1149,7 @@
                 }
 
                 a {
-                    font-size: 18px;
+                    font-size: 17px;
                     font-weight: 600;
                     color: var(--textColorDark);
                     text-transform: none;
@@ -1177,7 +1184,7 @@
 
                 // Style cho button đăng xuất
                 .nav-logout-btn {
-                    font-size: 18px;
+                    font-size: 17px;
                     font-weight: 600;
                     color: var(--textColorDark);
                     text-transform: none;
@@ -1217,7 +1224,7 @@
                     display: inline-flex;
                     align-items: center;
                     gap: 8px;
-                    font-size: 18px;
+                    font-size: 17px;
                     font-weight: 600;
                     color: var(--textColorDark);
                     text-transform: none;

@@ -489,99 +489,64 @@
         }
 
         // Summary Statistics
-        .stat-item {
-            padding: 1.5rem;
-            border-radius: 15px;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 249, 250, 0.9) 100%);
-            margin-bottom: 1rem;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            backdrop-filter: blur(10px);
-            position: relative;
-            overflow: hidden;
+        //
+        // Quy tắc màu cho các thẻ thống kê (nhất quán, không icon trang trí):
+        // - "accent" : thẻ đếm số lượng trạm - không phải giá trị độ mặn nên giữ màu thương hiệu trung tính.
+        // - "status" : mọi thẻ còn lại đều là MỘT GIÁ TRỊ ĐỘ MẶN - số luôn được tô theo đúng cấp rủi ro
+        //              của giá trị đó (dùng chung getRiskBadgeMeta - salinityClassification.js, cùng bảng
+        //              màu với badge rủi ro ở các bảng dữ liệu khác trong app). Ý nghĩa màu được giải thích
+        //              1 lần duy nhất bằng chú giải (.stat-legend) ngay trên các thẻ, không lặp lại từng thẻ.
+        .stat-legend {
+            padding: 0.5rem 0;
+            margin-bottom: 0.75rem !important;
+            border-bottom: 1px dashed #e2e8f0;
+        }
 
-            &::before {
-                content: "";
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: linear-gradient(
-                    45deg,
-                    rgba(102, 126, 234, 0.05) 0%,
-                    rgba(118, 75, 162, 0.05) 100%
-                );
-                opacity: 0;
-                transition: all 0.3s ease;
-                pointer-events: none;
-            }
+        .stat-item {
+            --stat-accent: #1f2937;
+
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.35rem;
+            height: 100%;
+            padding: 1.1rem 1.25rem;
+            border-radius: 14px;
+            background: #ffffff;
+            border: 1px solid #eef1f5;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            text-align: left;
+            transition:
+                transform 0.25s ease,
+                box-shadow 0.25s ease;
 
             &:hover {
-                transform: translateY(-8px) scale(1.05);
-                background: linear-gradient(
-                    135deg,
-                    rgba(255, 255, 255, 0.95) 0%,
-                    rgba(248, 249, 250, 0.95) 100%
-                );
-                box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
-                border: 1px solid rgba(102, 126, 234, 0.3);
-
-                &::before {
-                    opacity: 1;
-                }
+                transform: translateY(-4px);
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
             }
 
             .stat-value {
-                font-size: 2.2rem;
+                font-size: 2rem;
                 font-weight: 800;
-                margin-bottom: 0.5rem;
-                background: linear-gradient(45deg, #667eea, #764ba2);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-                filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
-                position: relative;
-                z-index: 1;
-
-                &.normal {
-                    background: linear-gradient(45deg, #28a745, #20c997);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                    background-clip: text;
-                }
-
-                &.warning {
-                    background: linear-gradient(45deg, #ffc107, #fd7e14);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                    background-clip: text;
-                }
-
-                &.high-warning {
-                    background: linear-gradient(45deg, #fd7e14, #ff6b35);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                    background-clip: text;
-                }
-
-                &.critical {
-                    background: linear-gradient(45deg, #dc3545, #c82333);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                    background-clip: text;
-                }
+                line-height: 1.1;
+                color: #1f2937;
             }
 
             .stat-label {
-                font-size: 0.95rem;
-                color: #495057;
+                font-size: 0.82rem;
+                color: #64748b;
                 font-weight: 600;
                 text-transform: uppercase;
-                letter-spacing: 0.8px;
-                line-height: 1.4;
-                position: relative;
-                z-index: 1;
+                letter-spacing: 0.4px;
+                line-height: 1.35;
+            }
+
+            &--accent .stat-value {
+                color: #4338ca;
+            }
+
+            &--status .stat-value {
+                color: var(--stat-accent);
             }
         }
     }

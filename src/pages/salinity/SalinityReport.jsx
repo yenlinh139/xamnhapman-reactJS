@@ -6,7 +6,8 @@ import Loading from "@components/Loading";
 import axiosInstance from "@config/axios-config";
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from "chart.js";
 import { Bar } from "react-chartjs-2";
-import { getSalinityClass } from "@common/salinityClassification";
+import { getSalinityClass, getSingleStationClassification } from "@common/salinityClassification";
+import { RISK_COLOR_MAP } from "@pages/map/SalinityRiskLegend";
 import "@styles/components/_salinityReport.scss";
 import { ToastCommon } from "@components/ToastCommon";
 import { TOAST } from "@common/constants";
@@ -443,6 +444,64 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
         return Math.max(...validValues); // Get maximum value
     };
 
+    // Trạm có giá trị lớn nhất trong 1 tập số liệu (dùng cho 4 thẻ "Thống kê tổng quan"); trả về null
+    // nếu không trạm nào có số liệu hợp lệ cho mốc đó.
+    const getStatMax = (stations, pickRawValue) => {
+        const candidates = stations
+            .map((station) => {
+                const raw = pickRawValue(station);
+                if (raw === null || raw === undefined || raw === "" || raw === "NULL") return null;
+                const value = parseFloat(raw);
+                return isNaN(value) ? null : { stationCode: station.stationCode, value };
+            })
+            .filter(Boolean);
+        if (candidates.length === 0) return null;
+        return candidates.reduce((max, item) => (item.value > max.value ? item : max));
+    };
+
+    // Màu chữ cho giá trị độ mặn trong thẻ thống kê - lấy đúng màu gốc trong RISK_COLOR_MAP (cùng bảng
+    // màu với chú giải .stat-legend), không dùng bản màu đã làm tối cho badge.
+    const getStatColor = (stat) =>
+        stat ? RISK_COLOR_MAP[getSalinityClassLocal(stat.value, stat.stationCode)] : undefined;
+
+    const currentMax = React.useMemo(
+        () => getStatMax(reportStations, (station) => station.currentSalinity),
+        [reportStations],
+    );
+    const previousMax = React.useMemo(
+        () => getStatMax(reportStations, (station) => station.previousSalinity),
+        [reportStations],
+    );
+    const prevYearMax = React.useMemo(
+        () =>
+            getStatMax(reportStations, (station) => {
+                const max = calculateArrayMaximum(station.prevYearMonthlyData);
+                return max === "NULL" ? null : max;
+            }),
+        [reportStations],
+    );
+    const allYearsMax = React.useMemo(
+        () =>
+            getStatMax(reportStations, (station) => {
+                const max = calculateArrayMaximum(station.allYearsMonthlyData);
+                return max === "NULL" ? null : max;
+            }),
+        [reportStations],
+    );
+
+    // Chú giải đủ 4 cấp rủi ro cho thẻ thống kê: báo cáo gồm nhiều trạm, trong đó Nhà Bè (MNB) có
+    // ngưỡng rủi ro cấp 1/cấp 2 riêng khác các trạm còn lại (xem common/salinityClassification.js),
+    // nên liệt kê rõ cả 2 trường hợp thay vì suy luận từ 1 giá trị đại diện duy nhất (dễ thiếu cấp 1).
+    const riskLegendItems = React.useMemo(
+        () => [
+            getSingleStationClassification(0.5, null, isIot),
+            getSingleStationClassification(2, "MNB", isIot),
+            getSingleStationClassification(2, "CTT", isIot),
+            getSingleStationClassification(5, "CTT", isIot),
+        ],
+        [isIot],
+    );
+
     // Get salinity color based on risk level
     const getSalinityColor = (value, stationCode) => {
         const riskClass = getSalinityClassLocal(value, stationCode);
@@ -709,7 +768,7 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
         <div className="salinity-report">
             {!embedded && <Header />}
             <main className="main-content">
-                <div className="container">
+                <div className="container-fluid">
                     <div className="row mb-4">
                         <div className="col-md-6">
                             <div className="date-selector">
@@ -817,275 +876,99 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
                                     </h6>
                                 </div>
                                 <div className="card-body">
-                                    <div className="row text-center">
-                                        <div className="col-md-2">
-                                            <div className="stat-item">
-                                                <div className="stat-value text-primary">
-                                                    {reportStations.length || 0}
-                                                </div>
-                                                <div className="stat-label">{stationCountLabel}</div>
-                                            </div>
-                                        </div>
-                                        <div className="col-md-2">
-                                            <div className="stat-item">
+                                    {/* Chú giải màu dùng chung cho mọi giá trị độ mặn trong thẻ thống kê bên dưới */}
+                                    <div className="stat-legend d-flex flex-wrap justify-content-center align-items-center gap-3 small w-100">
+                                        {riskLegendItems.map((item) => (
+                                            <span
+                                                key={item.description}
+                                                className="d-inline-flex align-items-center gap-1"
+                                            >
+                                                <span
+                                                    style={{
+                                                        width: 10,
+                                                        height: 10,
+                                                        borderRadius: "50%",
+                                                        backgroundColor: RISK_COLOR_MAP[item.class],
+                                                        display: "inline-block",
+                                                    }}
+                                                />
+                                                <span className="text-muted">{item.description}</span>
+                                            </span>
+                                        ))}
+                                    </div>
+                                    <div className="row text-stretch g-3">
+                                        {[
+                                            {
+                                                key: "count",
+                                                colClass: "col-md-2",
+                                                variant: "accent",
+                                                value: reportStations.length || 0,
+                                                label: stationCountLabel,
+                                            },
+                                            {
+                                                key: "current",
+                                                colClass: "col-md-2",
+                                                variant: "status",
+                                                color: getStatColor(currentMax),
+                                                value: currentMax
+                                                    ? `${formatSalinity(currentMax.value)} ‰`
+                                                    : "--",
+                                                label: `Max độ mặn ngày ${new Date(
+                                                    reportData.reportDate,
+                                                ).toLocaleDateString("vi-VN")} (‰)`,
+                                            },
+                                            {
+                                                key: "previous",
+                                                colClass: "col-md-2",
+                                                variant: "status",
+                                                color: getStatColor(previousMax),
+                                                value: previousMax
+                                                    ? `${formatSalinity(previousMax.value)} ‰`
+                                                    : "--",
+                                                label: `Max ${getPreviousObservationDateLabel()}`,
+                                            },
+                                            {
+                                                key: "prevYear",
+                                                colClass: "col-md-3",
+                                                variant: "status",
+                                                color: getStatColor(prevYearMax),
+                                                value: prevYearMax
+                                                    ? `${formatSalinity(prevYearMax.value)} ‰`
+                                                    : "--",
+                                                label: `Max độ mặn tháng ${getCurrentMonthYear().month}/${
+                                                    getCurrentMonthYear().year - 1
+                                                } (‰)`,
+                                            },
+                                            {
+                                                key: "allYears",
+                                                colClass: "col-md-3",
+                                                variant: "status",
+                                                color: getStatColor(allYearsMax),
+                                                value: allYearsMax
+                                                    ? `${formatSalinity(allYearsMax.value)} ‰`
+                                                    : "--",
+                                                label: `Max độ mặn tháng ${getCurrentMonthYear().month}/TBNN (‰)`,
+                                            },
+                                        ].map((tile) => (
+                                            <div className={tile.colClass} key={tile.key}>
                                                 <div
-                                                    className={`stat-value ${(() => {
-                                                        const stationsWithValues = reportStations
-                                                            ?.map((station) => ({
-                                                                ...station,
-                                                                value: parseFloat(station.currentSalinity),
-                                                            }))
-                                                            .filter(
-                                                                (station) =>
-                                                                    station.value !== null &&
-                                                                    !isNaN(station.value) &&
-                                                                    station.currentSalinity !== "" &&
-                                                                    station.currentSalinity !== null &&
-                                                                    station.currentSalinity !== undefined,
-                                                            );
-
-                                                        if (
-                                                            !stationsWithValues ||
-                                                            stationsWithValues.length === 0
-                                                        ) {
-                                                            return "text-secondary";
-                                                        }
-
-                                                        // Find station with maximum value
-                                                        const maxStation = stationsWithValues.reduce(
-                                                            (max, station) =>
-                                                                station.value > max.value ? station : max,
-                                                        );
-
-                                                        return getSalinityClassLocal(
-                                                            maxStation.value,
-                                                            maxStation.stationCode,
-                                                        );
-                                                    })()}`}
+                                                    className={`stat-item stat-item--${tile.variant}`}
+                                                    style={
+                                                        tile.color
+                                                            ? { "--stat-accent": tile.color }
+                                                            : undefined
+                                                    }
                                                 >
-                                                    {(() => {
-                                                        const validValues = reportStations
-                                                            ?.map((station) => station.currentSalinity)
-                                                            .filter(
-                                                                (val) =>
-                                                                    val !== null &&
-                                                                    val !== undefined &&
-                                                                    val !== "",
-                                                            )
-                                                            .map((val) => parseFloat(val));
-
-                                                        if (!validValues || validValues.length === 0) {
-                                                            return "--";
-                                                        }
-
-                                                        const max = Math.max(...validValues);
-                                                        return formatSalinity(max) + " ‰";
-                                                    })()}
-                                                </div>
-                                                <div className="stat-label">
-                                                    Max độ mặn ngày{" "}
-                                                    {new Date(reportData.reportDate).toLocaleDateString(
-                                                        "vi-VN",
-                                                    )}{" "}
-                                                    (‰)
+                                                    <div className="stat-value">{tile.value}</div>
+                                                    <div className="stat-label">{tile.label}</div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div className="col-md-2">
-                                            <div className="stat-item">
-                                                <div
-                                                    className={`stat-value ${(() => {
-                                                        const stationsWithValues = reportStations
-                                                            ?.map((station) => ({
-                                                                ...station,
-                                                                value: parseFloat(station.previousSalinity),
-                                                            }))
-                                                            .filter(
-                                                                (station) =>
-                                                                    station.value !== null &&
-                                                                    !isNaN(station.value) &&
-                                                                    station.previousSalinity !== "" &&
-                                                                    station.previousSalinity !== null &&
-                                                                    station.previousSalinity !== undefined,
-                                                            );
-
-                                                        if (
-                                                            !stationsWithValues ||
-                                                            stationsWithValues.length === 0
-                                                        ) {
-                                                            return "text-secondary";
-                                                        }
-
-                                                        // Find station with maximum value
-                                                        const maxStation = stationsWithValues.reduce(
-                                                            (max, station) =>
-                                                                station.value > max.value ? station : max,
-                                                        );
-
-                                                        return getSalinityClassLocal(
-                                                            maxStation.value,
-                                                            maxStation.stationCode,
-                                                        );
-                                                    })()}`}
-                                                >
-                                                    {(() => {
-                                                        const validValues = reportStations
-                                                            ?.map((station) => station.previousSalinity)
-                                                            .filter(
-                                                                (val) =>
-                                                                    val !== null &&
-                                                                    val !== undefined &&
-                                                                    val !== "",
-                                                            )
-                                                            .map((val) => parseFloat(val));
-
-                                                        if (!validValues || validValues.length === 0) {
-                                                            return "--";
-                                                        }
-
-                                                        const max = Math.max(...validValues);
-                                                        return formatSalinity(max) + " ‰";
-                                                    })()}
-                                                </div>
-                                                <div className="stat-label">
-                                                    Max {getPreviousObservationDateLabel()}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="col-md-3">
-                                            <div className="stat-item">
-                                                <div
-                                                    className={`stat-value ${(() => {
-                                                        const stationsWithValues = reportStations
-                                                            ?.map((station) => {
-                                                                const max = calculateArrayMaximum(
-                                                                    station.prevYearMonthlyData,
-                                                                );
-                                                                const value =
-                                                                    max === "NULL" ? null : parseFloat(max);
-                                                                return {
-                                                                    ...station,
-                                                                    value: value,
-                                                                };
-                                                            })
-                                                            .filter(
-                                                                (station) =>
-                                                                    station.value !== null &&
-                                                                    !isNaN(station.value),
-                                                            );
-
-                                                        if (
-                                                            !stationsWithValues ||
-                                                            stationsWithValues.length === 0
-                                                        ) {
-                                                            return "text-secondary";
-                                                        }
-
-                                                        // Find station with maximum value
-                                                        const maxStation = stationsWithValues.reduce(
-                                                            (max, station) =>
-                                                                station.value > max.value ? station : max,
-                                                        );
-
-                                                        return getSalinityClassLocal(
-                                                            maxStation.value,
-                                                            maxStation.stationCode,
-                                                        );
-                                                    })()}`}
-                                                >
-                                                    {(() => {
-                                                        const validValues = reportStations
-                                                            ?.map((station) => {
-                                                                const max = calculateArrayMaximum(
-                                                                    station.prevYearMonthlyData,
-                                                                );
-                                                                return max === "NULL" ? null : max;
-                                                            })
-                                                            .filter((val) => val !== null);
-
-                                                        if (!validValues || validValues.length === 0) {
-                                                            return "--";
-                                                        }
-
-                                                        const max = Math.max(...validValues);
-                                                        return formatSalinity(max) + " ‰";
-                                                    })()}
-                                                </div>
-                                                <div className="stat-label">
-                                                    Max độ mặn tháng {getCurrentMonthYear().month}/
-                                                    {getCurrentMonthYear().year - 1} (‰)
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="col-md-3">
-                                            <div className="stat-item">
-                                                <div
-                                                    className={`stat-value ${(() => {
-                                                        const stationsWithValues = reportStations
-                                                            ?.map((station) => {
-                                                                const max = calculateArrayMaximum(
-                                                                    station.allYearsMonthlyData,
-                                                                );
-                                                                const value =
-                                                                    max === "NULL" ? null : parseFloat(max);
-                                                                return {
-                                                                    ...station,
-                                                                    value: value,
-                                                                };
-                                                            })
-                                                            .filter(
-                                                                (station) =>
-                                                                    station.value !== null &&
-                                                                    !isNaN(station.value),
-                                                            );
-
-                                                        if (
-                                                            !stationsWithValues ||
-                                                            stationsWithValues.length === 0
-                                                        ) {
-                                                            return "text-secondary";
-                                                        }
-
-                                                        // Find station with maximum value
-                                                        const maxStation = stationsWithValues.reduce(
-                                                            (max, station) =>
-                                                                station.value > max.value ? station : max,
-                                                        );
-
-                                                        return getSalinityClassLocal(
-                                                            maxStation.value,
-                                                            maxStation.stationCode,
-                                                        );
-                                                    })()}`}
-                                                >
-                                                    {(() => {
-                                                        const validValues = reportStations
-                                                            ?.map((station) => {
-                                                                const max = calculateArrayMaximum(
-                                                                    station.allYearsMonthlyData,
-                                                                );
-                                                                return max === "NULL" ? null : max;
-                                                            })
-                                                            .filter((val) => val !== null);
-
-                                                        if (!validValues || validValues.length === 0) {
-                                                            return "--";
-                                                        }
-
-                                                        const max = Math.max(...validValues);
-                                                        return formatSalinity(max) + " ‰";
-                                                    })()}
-                                                </div>
-                                                <div className="stat-label">
-                                                    Max độ mặn tháng {getCurrentMonthYear().month}/TBNN (‰)
-                                                </div>
-                                            </div>
-                                        </div>
+                                        ))}
                                     </div>
                                 </div>
                             </div>
                             {/* Statistics Table */}
-                            <div className="container">
+                            <div className="container-fluid">
                                 <div className="pdf-table-section">
                                     <p className="pdf-table-intro pdf-only">
                                         &nbsp;&nbsp;&nbsp;&nbsp;Dữ liệu xâm nhập mặn được đo ngày{" "}
@@ -1516,7 +1399,7 @@ const SalinityReport = ({ embedded = false, stationType = "salinity" }) => {
                     )}
 
                     {!loading && !reportData && selectedDate && (
-                        <div className="container">
+                        <div className="container-fluid">
                             <div className="row">
                                 <div className="col-12">
                                     <div className="alert alert-info text-center">
