@@ -1,5 +1,13 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&display=swap");
 
+html,
+body {
+    // Chặn tràn ngang trang: một phần tử con lỡ rộng hơn viewport (vd. dòng
+    // text không ngắt) sẽ không kéo cả trang scroll ngang, không gây dư
+    // khoảng trắng bên phải khi người dùng lỡ cuộn ngang
+    overflow-x: hidden;
+}
+
 body {
     font-family: Inter, sans-serif;
 }

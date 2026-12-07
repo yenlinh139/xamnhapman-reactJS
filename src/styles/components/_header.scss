@@ -1020,6 +1020,12 @@
     justify-content: space-between;
     align-items: center;
 
+    // Thanh thông tin liên hệ chỉ dành cho màn hình rộng; ẩn ở mobile để
+    // tránh dòng chữ không ngắt gây tràn ngang toàn trang
+    @media (max-width: 992px) {
+        display: none;
+    }
+
     .contact-info {
         display: flex;
         align-items: center;
