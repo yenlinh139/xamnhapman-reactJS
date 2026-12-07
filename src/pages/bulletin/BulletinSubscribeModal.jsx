@@ -120,7 +120,7 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
 
                                 <div className="border rounded p-3 mb-3 bg-light-subtle">
                                     <div className="fw-bold mb-2">Nhận bản tin qua Email</div>
-                                    <div className="form-check form-switch mb-2">
+                                    <div className="form-check mb-2">
                                         <input
                                             id="bulletin-email-enabled"
                                             className="form-check-input"
