@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import imageLogo from "@assets/logo.png";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -11,6 +11,8 @@ function Header() {
     const navigate = useNavigate();
     const { userInfo } = useSelector((state) => state.authStore);
     const [isSettingModalOpen, setIsSettingModalOpen] = useState(false);
+    const mobileNavRef = useRef(null);
+    const mobileToggleRef = useRef(null);
     const isLoggedIn = Boolean(localStorage.getItem("access_token"));
     const parsedRole = Number(userInfo?.role);
     const roleId = Number.isFinite(parsedRole) ? parsedRole : 0;
@@ -20,10 +22,66 @@ function Header() {
     const canManageData = isTechnician || isAdmin;
     const canManageUsers = isAdmin;
 
+    const closeMobileNav = () => {
+        const mobileNav = mobileNavRef.current;
+        const toggleButton = mobileToggleRef.current;
+
+        if (mobileNav) {
+            mobileNav.classList.remove("show", "collapsing");
+            mobileNav.style.height = "";
+        }
+
+        if (toggleButton) {
+            toggleButton.classList.add("collapsed");
+            toggleButton.setAttribute("aria-expanded", "false");
+        }
+    };
+
+    useEffect(() => {
+        const desktopBreakpoint = 992;
+
+        const resetMobileMenuOnDesktop = () => {
+            if (window.innerWidth > desktopBreakpoint) {
+                closeMobileNav();
+            }
+        };
+
+        window.addEventListener("resize", resetMobileMenuOnDesktop);
+        resetMobileMenuOnDesktop();
+
+        return () => {
+            window.removeEventListener("resize", resetMobileMenuOnDesktop);
+        };
+    }, []);
+
+    useEffect(() => {
+        const handleClickOutsideMobileMenu = (event) => {
+            const mobileNav = mobileNavRef.current;
+            const toggleButton = mobileToggleRef.current;
+
+            if (!mobileNav || !mobileNav.classList.contains("show")) {
+                return;
+            }
+
+            const clickedInsideMenu = mobileNav.contains(event.target);
+            const clickedToggle = toggleButton?.contains(event.target);
+
+            if (clickedInsideMenu || clickedToggle) {
+                return;
+            }
+
+            closeMobileNav();
+        };
+
+        document.addEventListener("mousedown", handleClickOutsideMobileMenu);
+        return () => document.removeEventListener("mousedown", handleClickOutsideMobileMenu);
+    }, []);
+
     // Xử lý đăng xuất
     const handleLogout = () => {
         dispatch(logout());
         navigate(ROUTES.home);
+        closeMobileNav();
     };
 
     return (
@@ -144,6 +202,87 @@ function Header() {
                             )}
                         </ul>
                     </nav>
+
+                    {/* Mobile Menu Toggle */}
+                    <button
+                        ref={mobileToggleRef}
+                        className="mobile-toggle"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#headerMobileNav"
+                        aria-controls="headerMobileNav"
+                        aria-expanded="false"
+                    >
+                        <i className="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+
+                {/* Mobile Navigation */}
+                <div ref={mobileNavRef} className="collapse" id="headerMobileNav">
+                    <div className="mobile-nav">
+                        <ul className="list-unstyled m-0">
+                            <li>
+                                <NavLink to={ROUTES.map} onClick={closeMobileNav}>
+                                    Bản đồ
+                                </NavLink>
+                            </li>
+                            {!isLoggedIn ? (
+                                <li>
+                                    <NavLink to={ROUTES.login} onClick={closeMobileNav}>
+                                        Đăng nhập
+                                    </NavLink>
+                                </li>
+                            ) : (
+                                <>
+                                    <li>
+                                        <NavLink to={ROUTES.bulletins} onClick={closeMobileNav}>
+                                            Bản tin xâm nhập mặn
+                                        </NavLink>
+                                    </li>
+                                    <li>
+                                        <NavLink to={ROUTES.feedback} onClick={closeMobileNav}>
+                                            Liên hệ
+                                        </NavLink>
+                                    </li>
+                                    {canManageData && (
+                                        <li>
+                                            <NavLink to={ROUTES.salinity} onClick={closeMobileNav}>
+                                                Quản trị dữ liệu
+                                            </NavLink>
+                                        </li>
+                                    )}
+                                    {canManageUsers && (
+                                        <li>
+                                            <NavLink to={ROUTES.users} onClick={closeMobileNav}>
+                                                Quản trị tài khoản
+                                            </NavLink>
+                                        </li>
+                                    )}
+                                    <li>
+                                        <button
+                                            type="button"
+                                            className="mobile-link"
+                                            onClick={() => {
+                                                setIsSettingModalOpen(true);
+                                                closeMobileNav();
+                                            }}
+                                        >
+                                            {userInfo?.name || (isGuest ? "Khách" : "Tài khoản")} · Cài đặt
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button
+                                            type="button"
+                                            className="mobile-link logout-link"
+                                            onClick={handleLogout}
+                                        >
+                                            Đăng xuất
+                                        </button>
+                                    </li>
+                                </>
+                            )}
+                        </ul>
+                    </div>
                 </div>
             </header>
 
