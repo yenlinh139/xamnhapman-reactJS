@@ -134,9 +134,7 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
                                             }
                                         />
                                         <label className="form-check-label" htmlFor="bulletin-email-enabled">
-                                            {emailSettings.emailEnabled
-                                                ? "Tắt gửi thông báo qua Email"
-                                                : "Bật gửi thông báo qua Email"}
+                                            Bật gửi thông báo qua Email
                                         </label>
                                     </div>
                                     <input
