@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { validateEmail } from "@common/validate";
 import {
     INVALID_EMAIL,
@@ -27,6 +28,8 @@ function CreateUserModal() {
     const confirmPassword = useRef(null);
 
     const [errorMessages, setErrorMessages] = useState(initErrorMessages);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const dispatch = useDispatch();
 
@@ -129,24 +132,46 @@ function CreateUserModal() {
                             </div>
                             <div className="mb-3">
                                 <label className="form-label required">Mật khẩu</label>
-                                <input
-                                    type="password"
-                                    className={`form-control ${errorMessages.password?.length > 0 ? "is-invalid" : ""}`}
-                                    ref={password}
-                                    autoComplete="new-password"
-                                    placeholder="Nhập mật khẩu"
-                                />
+                                <div className="passwordField">
+                                    <input
+                                        type={showPassword ? "text" : "password"}
+                                        className={`form-control ${errorMessages.password?.length > 0 ? "is-invalid" : ""}`}
+                                        ref={password}
+                                        autoComplete="new-password"
+                                        placeholder="Nhập mật khẩu"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="passwordToggleBtn"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                        tabIndex={-1}
+                                    >
+                                        {showPassword ? <FaEyeSlash /> : <FaEye />}
+                                    </button>
+                                </div>
                                 <span className="invalid-feedback">{errorMessages.password}</span>
                             </div>
                             <div className="mb-3">
                                 <label className="form-label required">Xác nhận mật khẩu</label>
-                                <input
-                                    type="password"
-                                    className={`form-control ${errorMessages.confirmPassword?.length > 0 ? "is-invalid" : ""}`}
-                                    ref={confirmPassword}
-                                    autoComplete="new-password"
-                                    placeholder="Nhập lại mật khẩu"
-                                />
+                                <div className="passwordField">
+                                    <input
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        className={`form-control ${errorMessages.confirmPassword?.length > 0 ? "is-invalid" : ""}`}
+                                        ref={confirmPassword}
+                                        autoComplete="new-password"
+                                        placeholder="Nhập lại mật khẩu"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="passwordToggleBtn"
+                                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                                        aria-label={showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                        tabIndex={-1}
+                                    >
+                                        {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                                    </button>
+                                </div>
                                 <span className="invalid-feedback">{errorMessages.confirmPassword}</span>
                             </div>
                         </form>

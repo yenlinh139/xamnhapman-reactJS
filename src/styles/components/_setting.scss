@@ -113,6 +113,28 @@
                 pointer-events: none;
             }
 
+            input.hasPasswordToggle {
+                padding-right: 2.75rem;
+            }
+
+            .passwordToggleBtn {
+                position: absolute;
+                right: 1rem;
+                top: 3.25rem;
+                background: transparent;
+                border: none;
+                padding: 0;
+                color: #94a3b8;
+                font-size: 1.1rem;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+
+                &:hover {
+                    color: #475569;
+                }
+            }
+
             .error {
                 color: #ef4444;
                 font-size: 0.875rem;

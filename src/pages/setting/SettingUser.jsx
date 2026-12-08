@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { FaUser, FaEnvelope, FaLock, FaKey, FaSave, FaTimes } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaLock, FaKey, FaSave, FaTimes, FaEye, FaEyeSlash } from "react-icons/fa";
 import { updateUserByUser } from "@stores/actions/userActions";
 
 function SettingUser({ isOpen, onClose }) {
@@ -17,6 +17,8 @@ function SettingUser({ isOpen, onClose }) {
     const [formState, setFormState] = useState(getInitialState);
 
     const [toggleUpdatePassword, setToggleUpdatePassword] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [errorMessages, setErrorMessages] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -180,15 +182,24 @@ function SettingUser({ isOpen, onClose }) {
                                             Mật khẩu mới
                                         </label>
                                         <input
-                                            type="password"
+                                            type={showPassword ? "text" : "password"}
                                             id="password"
                                             name="password"
                                             value={formState.password}
                                             onChange={handleChange}
-                                            className={errorMessages.password ? "input-error" : ""}
+                                            className={`hasPasswordToggle ${errorMessages.password ? "input-error" : ""}`}
                                             placeholder="Nhập mật khẩu mới"
                                         />
                                         <FaKey className="input-icon" />
+                                        <button
+                                            type="button"
+                                            className="passwordToggleBtn"
+                                            onClick={() => setShowPassword((prev) => !prev)}
+                                            aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                            tabIndex={-1}
+                                        >
+                                            {showPassword ? <FaEyeSlash /> : <FaEye />}
+                                        </button>
                                         {errorMessages.password && (
                                             <span className="error">{errorMessages.password}</span>
                                         )}
@@ -199,15 +210,24 @@ function SettingUser({ isOpen, onClose }) {
                                             Xác nhận mật khẩu
                                         </label>
                                         <input
-                                            type="password"
+                                            type={showConfirmPassword ? "text" : "password"}
                                             id="confirmPassword"
                                             name="confirmPassword"
                                             value={formState.confirmPassword}
                                             onChange={handleChange}
-                                            className={errorMessages.confirmPassword ? "input-error" : ""}
+                                            className={`hasPasswordToggle ${errorMessages.confirmPassword ? "input-error" : ""}`}
                                             placeholder="Xác nhận mật khẩu mới"
                                         />
                                         <FaLock className="input-icon" />
+                                        <button
+                                            type="button"
+                                            className="passwordToggleBtn"
+                                            onClick={() => setShowConfirmPassword((prev) => !prev)}
+                                            aria-label={showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                            tabIndex={-1}
+                                        >
+                                            {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                                        </button>
                                         {errorMessages.confirmPassword && (
                                             <span className="error">{errorMessages.confirmPassword}</span>
                                         )}

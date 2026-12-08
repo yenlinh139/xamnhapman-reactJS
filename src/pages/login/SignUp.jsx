@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { signUp } from "@stores/actions/authActions";
 import { ROUTES } from "@/common/constants";
 
@@ -13,6 +14,8 @@ function SignUp({ onSwitchTab }) {
     const password = useRef(null);
     const confirmPassword = useRef(null);
     const name = useRef(null);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const focusField = (fieldRef) => {
         fieldRef.current?.focus();
@@ -171,41 +174,63 @@ function SignUp({ onSwitchTab }) {
                     aria-invalid={Boolean(errors.email)}
                 />
                 {errors.email && <div className="field-error">* {errors.email}</div>}
-                <input
-                    className={`inputLogin ${errors.password ? "inputLoginError" : ""}`}
-                    type="password"
-                    name="password"
-                    placeholder="Mật khẩu"
-                    autoComplete="new-password"
-                    ref={password}
-                    onChange={() =>
-                        setErrors((prev) => ({
-                            ...prev,
-                            password: "",
-                            form: "",
-                        }))
-                    }
-                    onKeyDown={(e) => handleKeyPress(e, confirmPassword)}
-                    aria-invalid={Boolean(errors.password)}
-                />
+                <div className="passwordField">
+                    <input
+                        className={`inputLogin ${errors.password ? "inputLoginError" : ""}`}
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        placeholder="Mật khẩu"
+                        autoComplete="new-password"
+                        ref={password}
+                        onChange={() =>
+                            setErrors((prev) => ({
+                                ...prev,
+                                password: "",
+                                form: "",
+                            }))
+                        }
+                        onKeyDown={(e) => handleKeyPress(e, confirmPassword)}
+                        aria-invalid={Boolean(errors.password)}
+                    />
+                    <button
+                        type="button"
+                        className="passwordToggleBtn"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        tabIndex={-1}
+                    >
+                        {showPassword ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                </div>
                 {errors.password && <div className="field-error">* {errors.password}</div>}
-                <input
-                    className={`inputLogin ${errors.confirmPassword ? "inputLoginError" : ""}`}
-                    type="password"
-                    name="confirmPassword"
-                    placeholder="Xác nhận mật khẩu"
-                    autoComplete="new-password"
-                    ref={confirmPassword}
-                    onChange={() =>
-                        setErrors((prev) => ({
-                            ...prev,
-                            confirmPassword: "",
-                            form: "",
-                        }))
-                    }
-                    onKeyDown={(e) => handleKeyPress(e, null)}
-                    aria-invalid={Boolean(errors.confirmPassword)}
-                />
+                <div className="passwordField">
+                    <input
+                        className={`inputLogin ${errors.confirmPassword ? "inputLoginError" : ""}`}
+                        type={showConfirmPassword ? "text" : "password"}
+                        name="confirmPassword"
+                        placeholder="Xác nhận mật khẩu"
+                        autoComplete="new-password"
+                        ref={confirmPassword}
+                        onChange={() =>
+                            setErrors((prev) => ({
+                                ...prev,
+                                confirmPassword: "",
+                                form: "",
+                            }))
+                        }
+                        onKeyDown={(e) => handleKeyPress(e, null)}
+                        aria-invalid={Boolean(errors.confirmPassword)}
+                    />
+                    <button
+                        type="button"
+                        className="passwordToggleBtn"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        tabIndex={-1}
+                    >
+                        {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                </div>
                 {errors.confirmPassword && <div className="field-error">* {errors.confirmPassword}</div>}
                 {errors.form && <div className="field-error form-error">* {errors.form}</div>}
                 <button type="submit" className="btnLogin btnLoginSubmit">
