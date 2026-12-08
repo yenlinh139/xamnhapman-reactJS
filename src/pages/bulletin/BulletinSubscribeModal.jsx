@@ -119,7 +119,6 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
                                 </p>
 
                                 <div className="border rounded p-3 mb-3 bg-light-subtle">
-                                    <div className="fw-bold mb-2">Nhận bản tin qua Email</div>
                                     <div className="form-check mb-2">
                                         <input
                                             id="bulletin-email-enabled"
@@ -156,7 +155,7 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
                                             rủi ro từ <strong>cấp 1 trở lên</strong>.
                                         </li>
                                         <li>
-                                            <strong>Dự báo:</strong> Gửi email ngay khi có bản tin dự báo mới,
+                                            <strong>Dự báo:</strong> Gửi email vào lúc 7:00 sáng khi có bản tin dự báo mới,
                                             bất kể mức rủi ro.
                                         </li>
                                     </ul>
