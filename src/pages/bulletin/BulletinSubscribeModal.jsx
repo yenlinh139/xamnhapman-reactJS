@@ -155,8 +155,8 @@ const BulletinSubscribeModal = ({ show, onClose, onSaved }) => {
                                             rủi ro từ <strong>cấp 1 trở lên</strong>.
                                         </li>
                                         <li>
-                                            <strong>Dự báo:</strong> Gửi email vào lúc 7:00 sáng khi có bản tin dự báo mới,
-                                            bất kể mức rủi ro.
+                                            <strong>Dự báo:</strong> Gửi email vào lúc 7:00 sáng khi có bản
+                                            tin dự báo mới, bất kể mức rủi ro.
                                         </li>
                                     </ul>
                                 </div>

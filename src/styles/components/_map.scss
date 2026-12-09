@@ -1792,20 +1792,29 @@ button:hover,
 // hình thay vì chỉ phần bên phải menu, đồng thời đổi bảng thành danh sách "thẻ" (mỗi dòng xếp dọc
 // từng cột, có nhãn) để đọc được hết thông tin mà không phải cuộn ngang.
 @media (max-width: 768px) {
-    .legend-container.legend-report-container:not(.is-collapsed) {
-        left: 0 !important;
-        right: 0 !important;
-        top: 0 !important;
-        bottom: 0 !important;
-        width: 100vw !important;
-        height: 100dvh !important;
+    // Cần đúng (hoặc hơn) specificity của rule desktop
+    // (.legend-container.legend-stats-container.legend-report-container:not(.is-collapsed), 4 class)
+    // ở dòng ~1066, nếu không rule desktop vẫn thắng dù cả hai đều !important, khiến khung bị đẩy
+    // lệch sang trái (left tính theo --sidebar-width, vốn không áp dụng trên mobile).
+    .legend-container.legend-stats-container.legend-report-container:not(.is-collapsed) {
+        // Dạng modal nổi giữa màn hình, chừa lề 2 bên + trên/dưới thay vì chiếm sát viền.
+        // Không dùng top: 0 - #headerMap là position: sticky (z-index: 1000, xem _header.scss)
+        // nằm trong luồng tài liệu phía trên, nếu khung báo cáo bắt đầu từ mép trên viewport thì
+        // phần header (tiêu đề + nút thu gọn) của nó sẽ bị header của trang che mất. Bắt đầu ngay
+        // dưới header (+ lề), không phụ thuộc thắng/thua z-index giữa 2 stacking context khác nhau.
+        left: 12px !important;
+        right: 12px !important;
+        top: calc(var(--header-height) + 12px) !important;
+        bottom: 12px !important;
+        width: auto !important;
+        height: auto !important;
         max-width: none;
         transform: none;
         max-height: none;
-        border-radius: 0;
+        border-radius: 12px;
 
         .legend-header {
-            border-radius: 0;
+            border-radius: 12px 12px 0 0;
         }
     }
 
@@ -1842,7 +1851,8 @@ button:hover,
 
         td {
             display: flex;
-            gap: 8px;
+            flex-wrap: wrap;
+            gap: 4px 8px;
             width: 100% !important;
             min-width: 0 !important;
             box-sizing: border-box;
@@ -1863,6 +1873,7 @@ button:hover,
         td.salinity-report-col-station {
             background: #f4f6f9;
             font-weight: 700;
+            white-space: normal;
 
             &::before {
                 content: none;
@@ -1871,6 +1882,20 @@ button:hover,
 
         td.salinity-report-empty-cell::before {
             content: none;
+        }
+
+        // Cột cấp rủi ro dự báo: 2 div con cũng là flex item riêng (không gộp vào 1 box với label
+        // như text thường), nên min-width cố định ở desktop và white-space: nowrap của
+        // .salinity-report-risk-range phải reset lại ở đây, nếu không chữ bị ép 1 dòng, tràn ra
+        // ngoài khung và bị .legend-container (overflow: hidden) cắt cụt.
+        .salinity-report-risk-cell {
+            min-width: 0;
+        }
+
+        .salinity-report-risk-range,
+        .salinity-report-risk-time {
+            white-space: normal;
+            flex: 1 1 100%;
         }
 
         .salinity-report-col-hidden {

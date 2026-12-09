@@ -254,6 +254,11 @@ export const createLegendControl = () => {
             const content = document.getElementById("legend-content");
             const toggleIcon = toggleBtn?.querySelector(".toggle-icon");
             const backdrop = document.getElementById("salinity-report-backdrop");
+            // Khung "CHÚ GIẢI" (control Leaflet khác, góc dưới phải) nằm trong 1 stacking context
+            // riêng nên z-index của báo cáo không chắc đè được nó - trên mobile báo cáo mở full màn
+            // hình nên ẩn hẳn CHÚ GIẢI lúc này, tránh che mất các dòng cuối bảng.
+            const explanationContainer = document.getElementById("legend-explanation-container");
+            const isMobileOverlay = () => window.matchMedia("(max-width: 768px)").matches;
 
             if (container && toggleBtn && content && toggleIcon) {
                 // Mặc định chỉ hiện 1 nút nhỏ (thu gọn); bấm vào mở báo cáo dạng overlay chiếm phần
@@ -279,6 +284,9 @@ export const createLegendControl = () => {
                         open ? "Thu gọn báo cáo" : "Xem báo cáo nhanh độ mặn",
                     );
                     if (backdrop) backdrop.hidden = !open;
+                    if (explanationContainer) {
+                        explanationContainer.style.display = open && isMobileOverlay() ? "none" : "";
+                    }
                     if (open) syncOverlayLeftOffset();
                 };
 
@@ -287,7 +295,11 @@ export const createLegendControl = () => {
                 );
                 backdrop?.addEventListener("click", () => setOpen(false));
                 window.addEventListener("resize", () => {
-                    if (!container.classList.contains("is-collapsed")) syncOverlayLeftOffset();
+                    if (container.classList.contains("is-collapsed")) return;
+                    syncOverlayLeftOffset();
+                    if (explanationContainer) {
+                        explanationContainer.style.display = isMobileOverlay() ? "none" : "";
+                    }
                 });
             }
         }, 100);
