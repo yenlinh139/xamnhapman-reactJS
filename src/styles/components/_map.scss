@@ -27,7 +27,12 @@
    =============================== */
 .map-page-container {
     width: 100vw;
+    // 100vh trên mobile tính theo viewport LỚN NHẤT (lúc thanh địa chỉ ẩn), nên khi thanh địa chỉ
+    // hiện ra, trang bị dư chiều cao, cho phép cuộn dọc toàn trang - đẩy các control góc dưới của
+    // bản đồ (vd. "CHÚ GIẢI") xuống dưới mép màn hình thật. 100dvh bám theo viewport hiển thị thực
+    // tế; fallback 100vh cho trình duyệt cũ không hỗ trợ dvh.
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;

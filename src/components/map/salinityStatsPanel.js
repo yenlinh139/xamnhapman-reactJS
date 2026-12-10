@@ -176,10 +176,11 @@ const RISK_LABEL_BY_LEVEL = Object.fromEntries(RISK_LEVELS.map((item) => [item.l
 
 const renderRiskCell = (bucket, level) => {
     const label = escapeHtml(RISK_LABEL_BY_LEVEL[level] || "");
+    const mobileLabel = `Cấp độ rủi ro: ${label}`;
     if (!bucket)
-        return `<td class="salinity-report-risk-cell salinity-report-risk-empty salinity-report-risk-col--${level}" data-risk-col="${level}" data-label="${label}">-</td>`;
+        return `<td class="salinity-report-risk-cell salinity-report-risk-empty salinity-report-risk-col--${level}" data-risk-col="${level}" data-label="${mobileLabel}">-</td>`;
     return `
-        <td class="salinity-report-risk-cell salinity-report-risk-col--${level}" data-risk-col="${level}" data-label="${label}">
+        <td class="salinity-report-risk-cell salinity-report-risk-col--${level}" data-risk-col="${level}" data-label="${mobileLabel}">
             <div class="salinity-report-risk-range">Khoảng độ mặn: ${formatSalinity(bucket.min)} - ${formatSalinity(bucket.max)} ‰</div>
             <div class="salinity-report-risk-time">Khoảng thời gian: ${renderIntervals(bucket.intervals)}</div>
         </td>
@@ -195,7 +196,7 @@ const renderStationRow = (station) => {
               const badge = getRiskBadgeMeta(observed.value, toClassificationCode(code));
               return `
                 <td data-label="Thời điểm">${escapeHtml(formatObservedTime(observed.time))}</td>
-                <td data-label="Độ mặn">${formatSalinity(observed.value)} ‰</td>
+                <td data-label="Độ mặn quan trắc">${formatSalinity(observed.value)} ‰</td>
                 <td data-label="Cấp độ rủi ro">
                     <span class="salinity-report-badge" style="color: ${badge.textColor}; background-color: ${badge.backgroundColor}">
                         ${escapeHtml(badge.description)}
