@@ -1,6 +1,14 @@
 export const convertDMSToDecimal = (dms) => {
+    if (dms === null || dms === undefined || dms === "") return null;
+
+    // Mot so nguon (vd iot_system.iot_stations) luu toa do THANG o dang so thap phan, khong phai
+    // DMS - neu la so thap phan thi tra ve luon, tranh bi coi la "khong doc duoc toa do" va bi bo
+    // qua khi ve marker len ban do (xem renderIoTStations trong IoTMarkers.jsx).
+    const raw = String(dms).trim();
+    if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
+
     const dmsRegex = /(\d+)°(\d+)'([\d.]+)"([NSEW])/;
-    const match = dms.trim().match(dmsRegex);
+    const match = raw.match(dmsRegex);
 
     if (!match) return null;
 
