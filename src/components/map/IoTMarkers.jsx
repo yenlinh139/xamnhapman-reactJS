@@ -259,6 +259,25 @@ export const getIoTIcon = (status, totalRecords, riskClass = "no-data") => {
     });
 };
 
+// Nhan tooltip thuong truc tren marker: "Ten tram (<gia tri quan trac gan nhat> <hh:mm dd/mm/yyyy>)".
+// Khong co so lieu -> chi hien ten tram (khong them ngoac trong khong).
+const formatIoTTooltipTime = (dateStr) => {
+    if (!dateStr) return "";
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(date.getHours())}:${pad(date.getMinutes())} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+};
+
+const buildIoTTooltipLabel = (station, latestSaltValue) => {
+    const stationName = station.station_name || "Trạm IoT";
+    if (!Number.isFinite(latestSaltValue)) return stationName;
+
+    const valueText = `${formatDecimalDisplay(latestSaltValue, 2)} ‰`;
+    const timeText = formatIoTTooltipTime(station.latest_hour_end_time);
+    return timeText ? `${stationName} (${valueText} ${timeText})` : `${stationName} (${valueText})`;
+};
+
 const toYMD = (date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -290,15 +309,11 @@ const getFullDataRange = (startTime, lastDataTime) => {
 };
 
 // Create IoT station popup - Lấy dữ liệu từ API thực tế
-// forecastInfo/forecastMeta/classificationValue: dùng chung quy tắc hiển thị dự báo với điểm đo mặn
-// (xem buildForecastLookup/renderSalinityPoints trong SalinityMarkers.jsx) - trạm IoT nào có
-// manualCode tương ứng (IOT_STATION_FORECAST_MAP) mới có 2 khung dự báo.
-export const createIoTPopup = (
-    station,
-    forecastInfo = null,
-    forecastMeta = null,
-    classificationValue = null,
-) => {
+// forecastInfo/forecastMeta: dùng chung quy tắc hiển thị dự báo với điểm đo mặn (xem
+// buildForecastLookup/renderSalinityPoints trong SalinityMarkers.jsx) - trạm IoT nào có manualCode
+// tương ứng (IOT_STATION_FORECAST_MAP) mới có 2 khung dự báo. Header/icon/khung "Quan trắc" luôn
+// tự tính theo giá trị quan trắc gần nhất của station (không nhận cấp rủi ro từ bên ngoài nữa).
+export const createIoTPopup = (station, forecastInfo = null, forecastMeta = null) => {
     const stationSerial = String(
         station?.serial_number ?? station?.serialNumber ?? station?.serial ?? station?.serial_no ?? "",
     ).trim();
@@ -359,12 +374,11 @@ export const createIoTPopup = (
 
     const baseStationCode = normalizeStationCode(station?.station_code || station?.StationCode);
 
-    // Nhãn trạng thái ở header + màu icon: ưu tiên mốc dự báo gần nhất trong tương lai (nếu có);
-    // nếu không thì dùng quan trắc gần nhất (classificationValue do renderIoTStations tính sẵn).
-    const valueForClassification = Number.isFinite(Number(classificationValue))
-        ? Number(classificationValue)
-        : latestSaltValue;
-    const classification = getSingleStationClassification(valueForClassification, baseStationCode);
+    // Nhãn trạng thái ở header + màu icon + màu khung "Quan trắc": LUÔN theo giá trị quan trắc gần
+    // nhất, không dùng dự báo (dự báo chỉ ảnh hưởng màu riêng của 2 khung dự báo bên dưới) - tránh
+    // lệch với bản tin cảnh báo (vốn tính theo quan trắc), vd Cống Kênh C quan trắc 1.01‰ (rủi ro
+    // cấp 2) nhưng dự báo 0.80‰ (bình thường) thì header phải hiện "Rủi ro cấp 2".
+    const classification = getSingleStationClassification(latestSaltValue, baseStationCode);
     const riskStatusClass = `status-${classification.level}`;
     const riskColor = statusColorFromLevel(classification.level);
 
@@ -644,21 +658,16 @@ export const renderIoTStations = async (mapInstance, setIotData) => {
                 continue;
             }
 
-            // Mau icon/tooltip/badge: uu tien moc du bao 2h gan nhat trong TUONG LAI (neu con, va
-            // tram co manualCode tuong ung); neu khong thi dung quan trac gan nhat (cung quy tac
-            // nhu diem do man - xem renderSalinityPoints trong SalinityMarkers.jsx).
+            // Mau icon/tooltip/badge: LUON theo quan trac gan nhat, KHONG dung du bao (khop voi
+            // cach ban tin canh bao tinh cap rui ro) - du bao chi anh huong mau rieng cua 2 khung
+            // du bao trong popup (xem createIoTPopup), khong anh huong icon/tooltip/header.
             const forecastManualCode = IOT_STATION_FORECAST_MAP[station.station_code];
             const forecastInfo = forecastManualCode
                 ? forecastLookup.stations[forecastManualCode] || null
                 : null;
-            const forecastSalinityValue = Number(forecastInfo?.salinity);
             const latestSaltValue = getLatestIoTSaltValue(station);
-            const classificationValue =
-                forecastLookup.hasFutureForecast && Number.isFinite(forecastSalinityValue)
-                    ? forecastSalinityValue
-                    : latestSaltValue;
             const baseStationCode = normalizeStationCode(station?.station_code);
-            const riskInfo = getSingleStationClassification(classificationValue, baseStationCode);
+            const riskInfo = getSingleStationClassification(latestSaltValue, baseStationCode);
             const icon = getIoTIcon(station.status, station.total_records, riskInfo.class);
             const tooltipClass = getIoTTooltipClass(station.status, station.total_records, riskInfo.class);
 
@@ -680,7 +689,7 @@ export const renderIoTStations = async (mapInstance, setIotData) => {
             latLngs.push([lat, lng]);
 
             // Add permanent tooltip
-            marker.bindTooltip(station.station_name, {
+            marker.bindTooltip(buildIoTTooltipLabel(station, latestSaltValue), {
                 permanent: true,
                 direction: "top",
                 offset: [0, -10],
@@ -688,7 +697,7 @@ export const renderIoTStations = async (mapInstance, setIotData) => {
                 pane: "iotTooltipPane",
             });
 
-            const popupHTML = createIoTPopup(station, forecastInfo, forecastLookup, classificationValue);
+            const popupHTML = createIoTPopup(station, forecastInfo, forecastLookup);
             marker.bindPopup(popupHTML, {
                 maxWidth: forecastInfo ? 440 : 380,
                 className: "custom-popup iot-custom-popup",
