@@ -89,10 +89,7 @@ const CrossSectionChartModal = ({ show, title, profile, onClose }) => {
                                         />
                                     </ComposedChart>
                                 </ResponsiveContainer>
-                                <div className="text-muted small mt-1">
-                                    Tổng chiều dài: {formatNumber(profile?.totalLength)} m - {points.length}{" "}
-                                    node
-                                </div>
+                                
                             </div>
                         ) : (
                             <p className="text-muted mb-0">
