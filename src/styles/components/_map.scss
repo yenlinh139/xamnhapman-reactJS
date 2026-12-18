@@ -1900,10 +1900,17 @@ button:hover,
         .salinity-report-risk-range,
         .salinity-report-risk-time {
             white-space: normal;
-            flex: 1 1 100%;
+            flex: 1 1 auto;
+            min-width: 0;
         }
 
         .salinity-report-col-hidden {
+            display: none;
+        }
+
+        // Cấp rủi ro mà điểm/trạm này không rơi vào (ô chỉ có dấu "-") - ẩn hẳn dòng thay vì hiện
+        // dòng rỗng trong giao diện dạng thẻ.
+        .salinity-report-risk-empty {
             display: none;
         }
     }

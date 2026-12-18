@@ -11,6 +11,8 @@ import { TOAST } from "@common/constants.js";
 import SaltChartFull from "@pages/map/SaltChartFull";
 import HydrometChartFull from "@pages/map/HydrometChartFull";
 import IoTChartFull from "@pages/map/IoTChartFull";
+// Tạm tách khỏi logic kênh mương (comment) - chờ yêu cầu cụ thể cho feature "mặt cắt địa hình".
+// import CrossSectionChartModal from "@pages/map/CrossSectionChartModal";
 import ReservoirChartFull from "@pages/map/ReservoirChartFull";
 import AdministrativeDashboard from "@pages/map/AdministrativeDashboard";
 import { initializeMap } from "@components/map/mapInitialization";
@@ -64,6 +66,7 @@ const MapboxMap = forwardRef(
         const [selectedReservoir, setSelectedReservoir] = useState(null);
         const [reservoirInitialTab, setReservoirInitialTab] = useState("chart");
         const [adminDashboard, setAdminDashboard] = useState(null);
+        // const [crossSection, setCrossSection] = useState(null); // tạm tách - xem comment ở trên
         const activeLayers = selectedLayers;
         const highlightedLayerRef = useRef(null);
         const highlightedMarkerRef = useRef(null);
@@ -230,6 +233,21 @@ const MapboxMap = forwardRef(
                 }
             };
         }, []);
+
+        // ĐÃ TẠM TẮT: đăng ký window.onOpenCrossSection cho popup kênh mương - xem comment ở
+        // BetterWMS.js (showCrossSectionPopup).
+        // useEffect(() => {
+        //     window.onOpenCrossSection = (payload) => {
+        //         if (!payload) return;
+        //         setCrossSection(payload);
+        //     };
+        //
+        //     return () => {
+        //         if (window.onOpenCrossSection) {
+        //             delete window.onOpenCrossSection;
+        //         }
+        //     };
+        // }, []);
 
         useEffect(() => {
             window.openAdministrativeDashboard = (level, code) => {
@@ -685,6 +703,14 @@ const MapboxMap = forwardRef(
                     iotData={iotData || internalIotData}
                     onClose={() => setShowIoTChart(false)}
                 />
+
+                {/* ĐÃ TẠM TẮT - xem comment ở trên (feature "mặt cắt địa hình" chờ yêu cầu riêng)
+                <CrossSectionChartModal
+                    show={Boolean(crossSection)}
+                    title={crossSection?.title}
+                    profile={crossSection?.profile}
+                    onClose={() => setCrossSection(null)}
+                /> */}
 
                 <ReservoirChartFull
                     show={showReservoirChart}

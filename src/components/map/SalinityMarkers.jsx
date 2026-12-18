@@ -48,6 +48,18 @@ const formatPopupDateValue = (value, fallback = "Chưa có dữ liệu") => {
     return parsed.toLocaleDateString("vi-VN");
 };
 
+// Nhan tooltip thuong truc tren marker diem do man: "Ten diem (<gia tri quan trac gan nhat> <ngay>)".
+// Khong co so lieu -> chi hien ten diem (khong them ngoac trong khong). Khac voi trạm IoT (hien ca
+// gio:phut), diem do man chi do theo ngay (TanSuat vd "4 lan/thang") nen chi can hien ngay.
+const buildSalinityTooltipLabel = (point, latestSalinity, latestDateText) => {
+    const pointName = point?.TenDiem || "Điểm đo mặn";
+    const numericSalinity = Number(latestSalinity);
+    if (!Number.isFinite(numericSalinity)) return pointName;
+
+    const valueText = `${formatDecimalDisplay(numericSalinity, 2)} ‰`;
+    return latestDateText ? `${pointName} (${valueText} ${latestDateText})` : `${pointName} (${valueText})`;
+};
+
 // Dùng lại cho cả popup IoT (IoTMarkers.jsx) - cùng 1 bộ quy tắc hiển thị dự báo/quan trắc.
 export const formatDecimalDisplay = (value, digits = 2) => {
     const numeric = Number.parseFloat(value);
@@ -451,7 +463,7 @@ export const renderSalinityPoints = async (mapInstance, setSalinityData, setSele
 
             latLngs.push([lat, lng]);
 
-            marker.bindTooltip(point.TenDiem, {
+            marker.bindTooltip(buildSalinityTooltipLabel(point, latestSalinity, latestDate), {
                 permanent: true,
                 direction: "top",
                 offset: [0, -10],

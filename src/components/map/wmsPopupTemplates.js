@@ -25,6 +25,10 @@ export const WMS_POPUP_TITLES = {
     CTTL_2030_VungThuyLoi: "Vùng thủy lợi",
 };
 
+// ĐÃ TẠM TẮT - xem comment ở BetterWMS.js (showCrossSectionPopup). Lớp line có geometry 3D
+// (x, y, z tại mỗi node) đủ điều kiện vẽ mặt cắt (station/elevation) khi bấm vào popup.
+// export const CROSS_SECTION_LAYERS = new Set(["CTTL_2023_KenhMuong", "CTTL_2023_DeBao_BoBao", "ThuyHe_line"]);
+
 const escapeHtml = (value) =>
     String(value ?? "")
         .replace(/&/g, "&amp;")
