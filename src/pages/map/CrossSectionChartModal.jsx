@@ -89,7 +89,6 @@ const CrossSectionChartModal = ({ show, title, profile, onClose }) => {
                                         />
                                     </ComposedChart>
                                 </ResponsiveContainer>
-                                
                             </div>
                         ) : (
                             <p className="text-muted mb-0">

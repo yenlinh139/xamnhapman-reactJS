@@ -26,7 +26,7 @@ const MAX_ATTACHMENT_SIZE = 2 * 1024 * 1024;
 const RESEARCH_GROUP_INFO = [
     {
         label: "Tên nhiệm vụ",
-        value: "Xây dựng hệ thống quan trắc tự động hỗ trợ dự báo, cảnh báo xâm nhập mặn hệ thống sông, kênh, rạch địa bàn Thành phố Hồ Chí Minh trên nền tảng tri thức nhân tạo",
+        value: "Xây dựng hệ thống quan trắc tự động hỗ trợ dự báo, cảnh báo xâm nhập mặn hệ thống sông, kênh, rạch địa bàn Thành phố Hồ Chí Minh trên nền tảng trí tuệ nhân tạo",
     },
     { label: "Chủ nhiệm nhiệm vụ", value: "GS.TS. Nguyễn Kim Lợi" },
     { label: "Cơ quan chủ trì", value: "Trường Đại học Nông Lâm TP. Hồ Chí Minh" },

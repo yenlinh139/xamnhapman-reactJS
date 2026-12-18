@@ -275,7 +275,7 @@ const buildIoTTooltipLabel = (station, latestSaltValue) => {
 
     const valueText = `${formatDecimalDisplay(latestSaltValue, 2)} ‰`;
     const timeText = formatIoTTooltipTime(station.latest_hour_end_time);
-    return timeText ? `${stationName} (${valueText} ${timeText})` : `${stationName} (${valueText})`;
+    return timeText ? `${stationName}<br/>(${valueText} ${timeText})` : `${stationName} (${valueText})`;
 };
 
 const toYMD = (date) => {

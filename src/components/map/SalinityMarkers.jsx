@@ -57,7 +57,9 @@ const buildSalinityTooltipLabel = (point, latestSalinity, latestDateText) => {
     if (!Number.isFinite(numericSalinity)) return pointName;
 
     const valueText = `${formatDecimalDisplay(numericSalinity, 2)} ‰`;
-    return latestDateText ? `${pointName} (${valueText} ${latestDateText})` : `${pointName} (${valueText})`;
+    return latestDateText
+        ? `${pointName}<br/>(${valueText} ${latestDateText})`
+        : `${pointName} (${valueText})`;
 };
 
 // Dùng lại cho cả popup IoT (IoTMarkers.jsx) - cùng 1 bộ quy tắc hiển thị dự báo/quan trắc.
