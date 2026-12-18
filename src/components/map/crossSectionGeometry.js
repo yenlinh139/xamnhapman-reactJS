@@ -46,9 +46,12 @@ export const buildCrossSectionProfile = (feature) => {
 
 // GetFeatureInfo (WMS) có thể trả về geometry đã bị đơn giản hoá/giảm độ chính xác theo tỉ lệ bản đồ
 // hiện tại và không giữ toạ độ Z. Để vẽ mặt cắt cần geometry gốc đầy đủ (x, y, z) của feature, nên
-// phải truy vấn lại qua WFS GetFeature bằng featureId (vd "MatCatDiaHinh.520") lấy từ GetFeatureInfo.
+// phải truy vấn lại bằng WFS GetFeature (featureId, vd "MatCatDiaHinh.520", lấy từ GetFeatureInfo).
+// CỐ Ý giữ nguyên path "/wms" (không đổi sang "/wfs" hay "/ows"): reverse proxy production chỉ mở
+// route cho đúng path "/wms" - mọi path khác rơi vào SPA React (trả về index.html, gây lỗi "Unexpected
+// token '<'" khi parse JSON). GeoServer vẫn nhận GetFeature vì dispatcher đọc tham số `service`, không
+// phân biệt theo đuôi path.
 export const fetchFullResolutionFeature = async (wmsUrl, layerName, featureId) => {
-    const wfsUrl = String(wmsUrl).replace(/\/wms\/?$/i, "/wfs");
     const params = new URLSearchParams({
         service: "WFS",
         version: "2.0.0",
@@ -58,7 +61,7 @@ export const fetchFullResolutionFeature = async (wmsUrl, layerName, featureId) =
         outputFormat: "application/json",
     });
 
-    const response = await fetch(`${wfsUrl}?${params.toString()}`);
+    const response = await fetch(`${wmsUrl}?${params.toString()}`);
     const data = await response.json();
     return data?.features?.[0] || null;
 };
