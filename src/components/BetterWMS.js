@@ -1,4 +1,8 @@
-import { createLayerPopupContent, WMS_POPUP_TITLES } from "@components/map/wmsPopupTemplates";
+import {
+    createLayerPopupContent,
+    WMS_POPUP_TITLES,
+    CROSS_SECTION_LAYERS,
+} from "@components/map/wmsPopupTemplates";
 import {
     ADMIN_LAYER_LEVELS,
     ADMIN_SUMMARY_ERROR_HTML,
@@ -6,10 +10,7 @@ import {
     buildAdministrativeSummaryHtml,
     fetchAdministrativeSummary,
 } from "@components/map/administrativeSummary";
-// Tạm tách khỏi logic popup kênh mương/đê bao - xem showCrossSectionPopup (comment) bên dưới.
-// Chờ yêu cầu cụ thể cho feature "mặt cắt địa hình" (dùng dữ liệu nền DEM/DiemDoCao, không phải
-// geometry của kênh mương) rồi nối lại.
-// import { buildCrossSectionProfile } from "@components/map/crossSectionGeometry";
+import { buildCrossSectionProfile, fetchFullResolutionFeature } from "@components/map/crossSectionGeometry";
 
 L.TileLayer.BetterWMS = L.TileLayer.WMS.extend({
     isDiemDoCaoLayer: function (layerName) {
@@ -157,12 +158,10 @@ L.TileLayer.BetterWMS = L.TileLayer.WMS.extend({
                 return;
             }
 
-            // Tạm tắt nút "Xem mặt cắt" trên popup kênh mương/đê bao/thủy hệ - xem comment ở
-            // showCrossSectionPopup bên dưới.
-            // if (CROSS_SECTION_LAYERS.has(layerName)) {
-            //     this.showCrossSectionPopup(latlng, popupContent, feature, layerName, props);
-            //     return;
-            // }
+            if (CROSS_SECTION_LAYERS.has(layerName)) {
+                this.showCrossSectionPopup(latlng, popupContent, feature, layerName, props);
+                return;
+            }
 
             L.popup().setLatLng(latlng).setContent(popupContent).openOn(this._map);
         } catch (e) {
@@ -207,36 +206,46 @@ L.TileLayer.BetterWMS = L.TileLayer.WMS.extend({
             });
     },
 
-    // ĐÃ TẠM TẮT (xem comment ở getFeatureInfoUrl.../showGetFeatureInfo phía trên): nút "Xem mặt
-    // cắt" gắn vào popup kênh mương/đê bao/thủy hệ, dùng geometry (x,y,z) của chính feature line đó
-    // để vẽ station/elevation - đây là geometry CÔNG TRÌNH, không phải "mặt cắt địa hình" (dữ liệu
-    // nền DEM/DiemDoCao) mà yêu cầu thực tế đang cần. Giữ lại code tham khảo, sẽ viết lại hướng mới
-    // theo yêu cầu cụ thể khi được giao.
-    // showCrossSectionPopup: function (latlng, baseContent, feature, layerName, props) {
-    //     const container = document.createElement("div");
-    //     container.innerHTML = baseContent;
-    //
-    //     const nameValue =
-    //         props.TenKenhMuong || props.Ten || props.TenHo || WMS_POPUP_TITLES[layerName] || layerName;
-    //
-    //     const footer = document.createElement("div");
-    //     footer.style.padding = "0 14px 12px";
-    //     footer.innerHTML = `
-    //         <button type="button" class="btn btn-sm btn-outline-primary w-100" data-cross-section-btn>
-    //             <i class="fas fa-chart-area"></i> Xem mặt cắt
-    //         </button>
-    //     `;
-    //     container.appendChild(footer);
-    //
-    //     footer.querySelector("[data-cross-section-btn]").addEventListener("click", () => {
-    //         const profile = buildCrossSectionProfile(feature);
-    //         if (typeof window.onOpenCrossSection === "function") {
-    //             window.onOpenCrossSection({ title: nameValue, profile });
-    //         }
-    //     });
-    //
-    //     L.popup({ maxWidth: 460 }).setLatLng(latlng).setContent(container).openOn(this._map);
-    // },
+    // Popup lớp "Mặt cắt địa hình": nút "Xem mặt cắt" dùng geometry (x, y, z) của chính feature line
+    // (mỗi node mang cao độ z) để vẽ station/elevation. GetFeatureInfo có thể trả về geometry đã bị
+    // đơn giản hoá/mất toạ độ z theo tỉ lệ bản đồ hiện tại nên phải truy vấn lại qua WFS bằng
+    // featureId - xem fetchFullResolutionFeature.
+    showCrossSectionPopup: function (latlng, baseContent, feature, layerName, props) {
+        const container = document.createElement("div");
+        container.innerHTML = baseContent;
+
+        const nameValue = props.Ma_MC || WMS_POPUP_TITLES[layerName] || layerName;
+
+        const footer = document.createElement("div");
+        footer.style.padding = "0 14px 12px";
+        footer.innerHTML = `
+            <button type="button" class="btn btn-sm btn-outline-primary w-100" data-cross-section-btn>
+                <i class="fas fa-chart-area"></i> Xem mặt cắt
+            </button>
+        `;
+        container.appendChild(footer);
+
+        const button = footer.querySelector("[data-cross-section-btn]");
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            button.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Đang tải...`;
+
+            try {
+                const fullFeature = await fetchFullResolutionFeature(this._url, layerName, feature.id);
+                const profile = buildCrossSectionProfile(fullFeature || feature);
+                if (typeof window.onOpenCrossSection === "function") {
+                    window.onOpenCrossSection({ title: nameValue, profile });
+                }
+            } catch (error) {
+                console.error("Lỗi khi tải dữ liệu mặt cắt:", error);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = `<i class="fas fa-chart-area"></i> Xem mặt cắt`;
+            }
+        });
+
+        L.popup({ maxWidth: 460 }).setLatLng(latlng).setContent(container).openOn(this._map);
+    },
 
     extractXmlErrorMessage: function (xmlText) {
         try {

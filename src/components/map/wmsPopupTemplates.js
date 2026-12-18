@@ -11,6 +11,7 @@ export const WMS_POPUP_TITLES = {
     HienTrangSDD_2020: "Hiện trạng sử dụng đất 2020",
     QuyHoachSDD_2030: "Quy hoạch sử dụng đất 2030",
     DiemDoCao: "Điểm độ cao",
+    MatCatDiaHinh: "Mặt cắt địa hình",
     DEM: "Mô hình độ cao số (DEM)",
     GiaoThong_line: "Giao thông 1 nét",
     GiaoThong_polygon: "Giao thông 2 nét",
@@ -25,9 +26,9 @@ export const WMS_POPUP_TITLES = {
     CTTL_2030_VungThuyLoi: "Vùng thủy lợi",
 };
 
-// ĐÃ TẠM TẮT - xem comment ở BetterWMS.js (showCrossSectionPopup). Lớp line có geometry 3D
-// (x, y, z tại mỗi node) đủ điều kiện vẽ mặt cắt (station/elevation) khi bấm vào popup.
-// export const CROSS_SECTION_LAYERS = new Set(["CTTL_2023_KenhMuong", "CTTL_2023_DeBao_BoBao", "ThuyHe_line"]);
+// Lớp line có geometry 3D (x, y, z tại mỗi node) đủ điều kiện vẽ mặt cắt (station/elevation) khi
+// bấm vào popup - xem showCrossSectionPopup ở BetterWMS.js.
+export const CROSS_SECTION_LAYERS = new Set(["MatCatDiaHinh"]);
 
 const escapeHtml = (value) =>
     String(value ?? "")
@@ -291,6 +292,16 @@ const rowsForLayer = (layerName, props) => {
                 { label: "Hệ thống công trình thủy lợi", value: formatValue(props.HeThongCongTrinhThuyLoi) },
                 { label: "Đơn vị quản lý", value: formatValue(props.DonViQuanLy) },
                 { label: "Năm cập nhật", value: formatValue(props.NamCapNhat) },
+            ];
+        case "MatCatDiaHinh":
+            return [
+                { label: "Mã mặt cắt", value: formatValue(props.Ma_MC) },
+                { label: "Mã nhánh sông, rạch", value: formatValue(props.Ma_Nhanh) },
+                { label: "Tuyến sông, rạch", value: formatValue(props.Tuyen_Song) },
+                { label: "Lý trình", value: formatValue(props.Ly_Trinh) },
+                { label: "Chiều dài mặt cắt (m)", value: formatNumericValue(props.Dai_Z_m, 2) },
+                { label: "Cao độ đáy sâu nhất (m)", value: formatNumericValue(props.Z_Min_m, 2) },
+                { label: "Cao độ đỉnh cao nhất (m)", value: formatNumericValue(props.Z_Max_m, 2) },
             ];
         case "CTTL_2023_TramBom":
             return [

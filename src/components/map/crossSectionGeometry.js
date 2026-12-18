@@ -43,3 +43,22 @@ export const buildCrossSectionProfile = (feature) => {
 
     return { points, hasElevation, totalLength: station };
 };
+
+// GetFeatureInfo (WMS) có thể trả về geometry đã bị đơn giản hoá/giảm độ chính xác theo tỉ lệ bản đồ
+// hiện tại và không giữ toạ độ Z. Để vẽ mặt cắt cần geometry gốc đầy đủ (x, y, z) của feature, nên
+// phải truy vấn lại qua WFS GetFeature bằng featureId (vd "MatCatDiaHinh.520") lấy từ GetFeatureInfo.
+export const fetchFullResolutionFeature = async (wmsUrl, layerName, featureId) => {
+    const wfsUrl = String(wmsUrl).replace(/\/wms\/?$/i, "/wfs");
+    const params = new URLSearchParams({
+        service: "WFS",
+        version: "2.0.0",
+        request: "GetFeature",
+        typeNames: `xamnhapman_tphcm:${layerName}`,
+        featureID: featureId,
+        outputFormat: "application/json",
+    });
+
+    const response = await fetch(`${wfsUrl}?${params.toString()}`);
+    const data = await response.json();
+    return data?.features?.[0] || null;
+};

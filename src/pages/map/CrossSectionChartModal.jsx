@@ -40,7 +40,9 @@ const CrossSectionChartModal = ({ show, title, profile, onClose }) => {
             <div className="modal-dialog modal-lg modal-dialog-centered">
                 <div className="modal-content">
                     <div className="modal-header">
-                        <h5 className="modal-title fw-bold">Mặt cắt - {title || "Đối tượng"}</h5>
+                        <h5 className="modal-title fw-bold">
+                            Biểu đồ mặt cắt địa hình - {title || "Đối tượng"}
+                        </h5>
                         <button type="button" className="btn-close" onClick={onClose}></button>
                     </div>
                     <div className="modal-body">
@@ -56,14 +58,14 @@ const CrossSectionChartModal = ({ show, title, profile, onClose }) => {
                                             dataKey="station"
                                             type="number"
                                             label={{
-                                                value: "Station (m)",
+                                                value: "Khoảng cách tính từ bờ trái (m)",
                                                 position: "insideBottom",
                                                 offset: -5,
                                             }}
                                         />
                                         <YAxis
                                             label={{
-                                                value: "Elevation (m)",
+                                                value: "Cao độ (m)",
                                                 angle: -90,
                                                 position: "insideLeft",
                                             }}

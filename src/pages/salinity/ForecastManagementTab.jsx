@@ -327,6 +327,13 @@ const ForecastManagementTab = ({ userInfo, group }) => {
         }
     };
 
+    const openCreateDataModal = () => {
+        setDataModalMode("create");
+        setDataForm({ ...buildEmptyForm(stations), runId: selectedRunId || "" });
+        setDataFormErrors({});
+        setShowDataModal(true);
+    };
+
     const openEditDataModal = (row) => {
         setDataModalMode("edit");
         setDataForm({
@@ -520,6 +527,10 @@ const ForecastManagementTab = ({ userInfo, group }) => {
                     <div className="filter-right d-flex gap-2 flex-nowrap justify-content-end align-items-end">
                         {userInfo && (
                             <>
+                                <button className="btn btn-primary" onClick={openCreateDataModal}>
+                                    <i className="fas fa-plus me-1"></i>
+                                    Thêm số liệu
+                                </button>
                                 <button
                                     className="btn btn-outline-primary"
                                     onClick={handleSync}

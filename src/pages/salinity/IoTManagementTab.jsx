@@ -7,6 +7,7 @@ import { fetchAllIoTData, fetchIoTStations } from "@components/map/mapDataServic
 import { ToastCommon } from "@/components/ToastCommon";
 import { TOAST } from "@/common/constants";
 import LocalizedDateInput from "@components/common/LocalizedDateInput";
+import LocalizedDateTimeInput from "@components/common/LocalizedDateTimeInput";
 import { toVNDateKey } from "@common/vnDateTime";
 import { getRiskBadgeMeta } from "@common/salinityClassification";
 import { useSortableRows } from "@common/useSortableRows";
@@ -35,16 +36,6 @@ const formatDateDisplay = (dateString) => {
     const month = String(parsed.getMonth() + 1).padStart(2, "0");
     const year = parsed.getFullYear();
     return `${day}/${month}/${year}`;
-};
-
-const normalizeDateInputText = (value) => {
-    const digits = String(value || "")
-        .replace(/\D/g, "")
-        .slice(0, 8);
-
-    if (digits.length <= 2) return digits;
-    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 };
 
 const parseDisplayDateToIso = (value) => {
@@ -89,23 +80,27 @@ const asArray = (payload) => {
     return [];
 };
 
-const toInputDateTimeValue = (rawValue) => {
+// "YYYY-MM-DDTHH:mm" theo giờ VN - value cho LocalizedDateTimeInput (giống hệt
+// SalinityDetailManagementTab, tránh bug lệch giờ server/khách khi dùng getHours() theo giờ máy).
+const toDateTimeLocalValue = (rawValue) => {
     if (!rawValue) return "";
+    const isoDate = toVNDateKey(rawValue);
+    if (!isoDate) return "";
     const parsed = new Date(rawValue);
     if (Number.isNaN(parsed.getTime())) return "";
-
-    const year = parsed.getFullYear();
-    const month = String(parsed.getMonth() + 1).padStart(2, "0");
-    const day = String(parsed.getDate()).padStart(2, "0");
-    const hours = String(parsed.getHours()).padStart(2, "0");
-    const minutes = String(parsed.getMinutes()).padStart(2, "0");
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    }).formatToParts(parsed);
+    const hour = parts.find((p) => p.type === "hour")?.value || "00";
+    const minute = parts.find((p) => p.type === "minute")?.value || "00";
+    return `${isoDate}T${hour}:${minute}`;
 };
 
-const toInputDateDisplay = (rawValue) => {
-    if (!rawValue) return "";
-    return formatDateDisplay(rawValue);
-};
+// "YYYY-MM-DDTHH:mm" (giờ VN, không offset) -> ISO có "+07:00" tường minh để gửi lên server.
+const dateTimeLocalToIso = (value) => (value ? `${value}:00+07:00` : "");
 
 const toDisplayDateTime = (rawValue) => {
     if (!rawValue) return "-";
@@ -213,6 +208,8 @@ const IoTManagementTab = ({ userInfo }) => {
     const [dataFormErrors, setDataFormErrors] = useState({});
 
     const [deleteConfig, setDeleteConfig] = useState({ type: null, target: null });
+
+    const nowDateTime = toDateTimeLocalValue(new Date());
 
     const stationFilterOptions = useMemo(() => {
         const seenStations = new Map();
@@ -405,12 +402,19 @@ const IoTManagementTab = ({ userInfo }) => {
         setInputDateFilter(DEFAULT_IOT_INPUT_FILTERS);
     };
 
+    const openCreateDataModal = () => {
+        setDataModalMode("create");
+        setDataForm({ ...DEFAULT_IOT_DATA_FORM, serial_number: filters.serialNumber || "" });
+        setDataFormErrors({});
+        setShowDataModal(true);
+    };
+
     const openEditDataModal = (row) => {
         setDataModalMode("edit");
         setDataForm({
             id: row.id || row._id || "",
             serial_number: row.serial_number || row.serialNumber || row.DeviceSerialNumber || "",
-            date_time: toInputDateDisplay(row.date_time || row.Date || row.timestamp),
+            date_time: toDateTimeLocalValue(row.date_time || row.Date || row.timestamp),
             salt_value: formatMetricInput(row.salt_value ?? row.salt_value_avg, 2),
             distance_value: formatMetricInput(row.distance_value ?? row.distance_value_avg, 2),
             daily_rainfall_value: formatMetricInput(
@@ -432,13 +436,8 @@ const IoTManagementTab = ({ userInfo }) => {
         }
         if (!dataForm.date_time) {
             nextErrors.date_time = "Thời gian đo là bắt buộc";
-        } else {
-            const isoDateCheck = parseDisplayDateToIso(dataForm.date_time);
-            if (!isoDateCheck) {
-                nextErrors.date_time = "Thời gian đo phải đúng định dạng dd/mm/yyyy";
-            } else if (isoDateCheck > TODAY_ISO) {
-                nextErrors.date_time = "Không được nhập thời gian trong tương lai";
-            }
+        } else if (dataForm.date_time > nowDateTime) {
+            nextErrors.date_time = "Không được nhập thời gian trong tương lai";
         }
         if (Object.keys(nextErrors).length > 0) {
             setDataFormErrors(nextErrors);
@@ -447,10 +446,9 @@ const IoTManagementTab = ({ userInfo }) => {
         setDataFormErrors({});
 
         try {
-            const isoDate = parseDisplayDateToIso(dataForm.date_time);
             const payload = sanitizePayload({
                 serial_number: dataForm.serial_number,
-                date_time: isoDate ? new Date(isoDate).toISOString() : "",
+                date_time: dateTimeLocalToIso(dataForm.date_time),
                 salt_value: roundMetricValue(dataForm.salt_value, 2),
                 distance_value: roundMetricValue(dataForm.distance_value, 2),
                 daily_rainfall_value: roundMetricValue(dataForm.daily_rainfall_value, 2),
@@ -703,6 +701,15 @@ const IoTManagementTab = ({ userInfo }) => {
                             </button>
                         </div>
                     </div>
+
+                    <div className="filter-right d-flex gap-2">
+                        {userInfo && (
+                            <button className="btn btn-primary" onClick={openCreateDataModal}>
+                                <i className="fas fa-plus me-1"></i>
+                                Thêm số liệu
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -935,15 +942,18 @@ const IoTManagementTab = ({ userInfo }) => {
                                             )}
                                         </div>
                                         <div className="col-md-6">
-                                            <label className="form-label required">Thời gian đo</label>
-                                            <input
-                                                type="text"
+                                            <label className="form-label required">
+                                                Thời gian đo (ngày + giờ)
+                                            </label>
+                                            <LocalizedDateTimeInput
+                                                id="iotDataThoiGianDo"
                                                 className={`form-control ${dataFormErrors.date_time ? "is-invalid" : ""}`}
                                                 value={dataForm.date_time}
+                                                max={nowDateTime}
                                                 onChange={(e) => {
                                                     setDataForm((prev) => ({
                                                         ...prev,
-                                                        date_time: normalizeDateInputText(e.target.value),
+                                                        date_time: e.target.value,
                                                     }));
                                                     if (dataFormErrors.date_time) {
                                                         setDataFormErrors((prev) => ({
@@ -952,19 +962,6 @@ const IoTManagementTab = ({ userInfo }) => {
                                                         }));
                                                     }
                                                 }}
-                                                onBlur={() =>
-                                                    setDataForm((prev) => ({
-                                                        ...prev,
-                                                        date_time: parseDisplayDateToIso(prev.date_time)
-                                                            ? formatDateDisplay(
-                                                                  parseDisplayDateToIso(prev.date_time),
-                                                              )
-                                                            : prev.date_time,
-                                                    }))
-                                                }
-                                                placeholder="dd/mm/yyyy"
-                                                inputMode="numeric"
-                                                maxLength={10}
                                             />
                                             {dataFormErrors.date_time && (
                                                 <div className="error-text">{dataFormErrors.date_time}</div>

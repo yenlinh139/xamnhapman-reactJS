@@ -152,6 +152,7 @@ export const layerStyles = {
         `,
     },
     DiemDoCao: { type: "point", color: "#999999" },
+    MatCatDiaHinh: { type: "line", color: "#000000" },
     DEM: {
         type: "raster",
         legend: `
@@ -223,6 +224,7 @@ export const legendNames = {
     HienTrangSDD_2020: "Hiện trạng sử dụng đất 2020",
     QuyHoachSDD_2030: "Quy hoạch sử dụng đất 2030",
     DiemDoCao: "Điểm độ cao (m)",
+    MatCatDiaHinh: "Mặt cắt địa hình",
     DEM: "Mô hình độ cao số (m)",
     GiaoThong_line: "Giao thông 1 nét",
     GiaoThong_polygon: "Giao thông 2 nét",
