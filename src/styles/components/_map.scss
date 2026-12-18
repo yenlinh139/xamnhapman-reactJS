@@ -1895,6 +1895,12 @@ button:hover,
         // ngoài khung và bị .legend-container (overflow: hidden) cắt cụt.
         .salinity-report-risk-cell {
             min-width: 0;
+
+            // Nhãn "Cấp độ rủi ro: ..." của riêng ô này full width (xuống dòng riêng) thay vì chia
+            // 42% như mặc định - 42% quá hẹp trên màn hình nhỏ (iPhone 15 ~390px) khiến chữ bị rớt.
+            &::before {
+                flex: 1 1 100%;
+            }
         }
 
         // "Khoảng độ mặn" luôn xuống dòng riêng (full width) - ghép chung dòng với nhãn cấp rủi ro
